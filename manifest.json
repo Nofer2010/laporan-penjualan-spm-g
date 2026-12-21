@@ -1,6 +1,6 @@
 {
   "name": "Laporan Penjualan SPM / SPG / SPB",
-  "short_name": "Laporan Anna",
+  "short_name": "Laporan Penjualan",
   "description": "Aplikasi Pencatatan Laporan Penjualan & Target Mandiri SPM, SPG, SPB",
   "start_url": "./index.html",
   "display": "standalone",

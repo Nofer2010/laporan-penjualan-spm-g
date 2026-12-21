@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Penjualan SPM / SPG / SPB</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
+
+    <!-- Tailwind, SweetAlert, FontAwesome, Chart.js, Html2Pdf, GSAP -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { colors: { darkbg: '#111827', darkcard: '#1F2937' } } }
+        }
+    </script>
+    <style>
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); }
+        #initial-loader { backdrop-filter: blur(15px); background: rgba(17, 24, 39, 0.85); transition: opacity 0.3s ease-out; }
+        .swal2-popup { border-radius: 1.5rem !important; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+
+        /* === ANIMASI LAMPU LOGIN & DAFTAR === */
+        #auth-wrapper {
+            background-color: #121417;
+            transition: background-color 0.6s ease;
+        }
+        .lamp-wrapper {
+            position: relative;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .lamp-light-cone {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .lamp-wrapper.is-on .lamp-light-cone {
+            opacity: 1;
+        }
+        .lamp-shade {
+            fill: #e5e7eb;
+            transition: fill 0.4s ease, filter 0.4s ease;
+        }
+        .lamp-wrapper.is-on .lamp-shade {
+            fill: #fffbeb;
+            filter: drop-shadow(0 0 22px rgba(251, 191, 36, 0.75));
+        }
+        .pull-cord-hit {
+            cursor: pointer;
+        }
+        .auth-lamp-card {
+            background: linear-gradient(155deg, rgba(42, 39, 35, 0.92) 0%, rgba(28, 29, 34, 0.95) 55%, rgba(72, 58, 34, 0.92) 100%);
+            border: 1px solid rgba(251, 191, 36, 0.25);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 35px rgba(245, 158, 11, 0.12);
+            backdrop-filter: blur(16px);
+            opacity: 0;
+            transform: translateY(20px) scale(0.95);
+            pointer-events: none;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+        }
+        .auth-lamp-card.active {
+            pointer-events: auto;
+            max-height: 1200px;
+        }
+        .lamp-input {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #f9fafb;
+        }
+        .lamp-input::placeholder {
+            color: #9ca3af;
+        }
+        .lamp-input:focus {
+            background: rgba(255, 255, 255, 0.13);
+            border-color: #fbbf24;
+            box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+        }
+        .lamp-input option {
+            background-color: #1f2937;
+            color: #f9fafb;
+        }
+        .lamp-btn-gold {
+            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 50%, #b8860b 100%);
+            color: #18181b;
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.35);
+        }
+        .lamp-btn-gold:hover {
+            filter: brightness(1.07);
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-800 dark:text-gray-200 transition-colors duration-300 overflow-hidden bg-gray-50 dark:bg-darkbg relative">
+
+    <!-- LOADER -->
+    <div id="initial-loader" class="fixed inset-0 z-[9999] flex flex-col items-center justify-center">
+        <div class="animate-spin rounded-full h-14 w-14 border-t-4 border-b-4 border-green-500 mb-4 shadow-lg"></div>
+        <h2 class="text-white text-2xl font-bold tracking-wider">Mohon Tunggu</h2>
+        <p class="text-green-200 mt-2 text-sm animate-pulse">Memuat Data Sesi & Real-time...</p>
+    </div>
+
+    <!-- AUTENTIKASI INTERAKTIF LAMPU (RESPONSIF HP / TABLET / PC / LAPTOP) -->
+    <div id="auth-wrapper" class="hidden fixed inset-0 z-50 items-center justify-center p-4 sm:p-6 md:p-10 overflow-y-auto">
+        <div class="w-full max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-center gap-4 md:gap-12 lg:gap-16 my-auto py-4">
+            
+            <!-- BAGIAN KIRI / ATAS: LAMPU MEJA TARIK -->
+            <div class="flex flex-col items-center justify-center flex-shrink-0">
+                <div id="lamp-container" class="lamp-wrapper w-44 sm:w-52 md:w-64 lg:w-72 flex flex-col items-center">
+                    <svg viewBox="0 0 260 320" class="w-full h-auto overflow-visible drop-shadow-2xl">
+                        <defs>
+                            <linearGradient id="coneGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#fde68a" stop-opacity="0.48"/>
+                                <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.16"/>
+                                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                            </linearGradient>
+                            <radialGradient id="bulbGlow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.9"/>
+                                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+
+                        <!-- Pancaran Cahaya Kerucut saat Lampu Menyala -->
+                        <polygon points="72,115 188,115 255,305 5,305" fill="url(#coneGlow)" class="lamp-light-cone"/>
+                        <circle cx="130" cy="122" r="55" fill="url(#bulbGlow)" class="lamp-light-cone"/>
+
+                        <!-- Tiang & Alas Lampu -->
+                        <rect x="123" y="110" width="14" height="165" rx="4" fill="#d1d5db"/>
+                        <rect x="82" y="272" width="96" height="14" rx="7" fill="#e5e7eb"/>
+                        <rect x="94" y="266" width="72" height="8" rx="4" fill="#9ca3af"/>
+
+                        <!-- Kap Lampu -->
+                        <path d="M 65 115 C 65 65, 195 65, 195 115 Z" class="lamp-shade"/>
+                        <ellipse cx="130" cy="115" rx="65" ry="7" fill="#9ca3af" opacity="0.45"/>
+
+                        <!-- Tali Tarik & Bandul (Interaktif) -->
+                        <g id="pull-cord-group" class="pull-cord-hit" onclick="toggleLampState()">
+                            <line id="cord-line" x1="164" y1="115" x2="164" y2="188" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+                            <circle id="cord-bead" cx="164" cy="192" r="7" fill="#d4af37" stroke="#fef3c7" stroke-width="1.5"/>
+                            <!-- Area Sentuh Lebih Luas untuk Layar HP/Tablet -->
+                            <rect x="142" y="112" width="44" height="105" fill="transparent"/>
+                        </g>
+                    </svg>
+                    <button type="button" onclick="toggleLampState()" id="lamp-hint-text" class="mt-1 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-amber-300/30 text-amber-200 text-xs sm:text-sm font-medium tracking-wide animate-pulse transition">
+                        <i class="fas fa-hand-pointer mr-1.5 text-amber-400"></i> Tarik tali lampu
+                    </button>
+                </div>
+            </div>
+
+            <!-- BAGIAN KANAN / BAWAH: KARTU FORM LOGIN & DAFTAR -->
+            <div id="auth-card" class="auth-lamp-card w-full max-w-md lg:max-w-lg rounded-3xl p-6 sm:p-8 text-gray-100">
+                <!-- Logo Brand -->
+                <div class="flex flex-col items-center justify-center mb-4">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/10 border border-amber-300/30 p-2 flex items-center justify-center shadow-lg mb-2">
+                        <img src="logo.png" alt="Logo" class="w-full h-full object-contain rounded-xl" onerror="this.parentElement.style.display='none'">
+                    </div>
+                </div>
+
+                <!-- Form Login -->
+                <div id="login-section">
+                    <div class="text-center mb-6">
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Selamat Datang</h2>
+                        <p class="text-xs sm:text-sm text-amber-200/80 mt-1">Laporan Penjualan SPM / SPG / SPB</p>
+                    </div>
+                    <form id="login-form" class="space-y-4">
+                        <div>
+                            <label class="block text-xs sm:text-sm font-semibold text-gray-300 mb-1.5">Email Login</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-amber-300/70"><i class="fas fa-envelope"></i></span>
+                                <input type="email" id="login-email" required placeholder="Masukkan email..." class="lamp-input block w-full pl-11 pr-4 py-3 rounded-xl text-sm outline-none transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm font-semibold text-gray-300 mb-1.5">Password</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-amber-300/70"><i class="fas fa-lock"></i></span>
+                                <input type="password" id="login-password" required placeholder="Masukkan password..." class="lamp-input block w-full pl-11 pr-4 py-3 rounded-xl text-sm outline-none transition">
+                            </div>
+                        </div>
+                        <button type="submit" class="lamp-btn-gold w-full py-3.5 mt-2 rounded-xl font-extrabold text-sm sm:text-base transition transform hover:-translate-y-0.5 active:scale-95">
+                            Sign In / Masuk
+                        </button>
+                    </form>
+                    <div class="mt-6 text-center">
+                        <p class="text-xs sm:text-sm text-gray-300">Belum punya akun? <button type="button" onclick="toggleAuthView('register')" class="text-amber-300 font-bold hover:underline transition">Daftar Akun Baru</button></p>
+                    </div>
+                </div>
+
+                <!-- Form Register Mandiri SPM / SPG / SPB -->
+                <div id="register-section" class="hidden">
+                    <div class="text-center mb-5">
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-white">Daftar Akun SPM/G/B</h2>
+                        <p class="text-xs text-amber-200/80 mt-1">Isi data diri dan toko penempatan Anda</p>
+                    </div>
+                    <form id="register-form" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300">Nama Lengkap</label>
+                                <input type="text" id="reg-nama" required placeholder="Nama Anda..." class="lamp-input w-full p-2.5 mt-1 rounded-xl text-sm outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300">Jabatan</label>
+                                <select id="reg-jabatan" required class="lamp-input w-full p-2.5 mt-1 rounded-xl text-sm outline-none transition">
+                                    <option value="SPM">SPM</option>
+                                    <option value="SPB">SPB</option>
+                                    <option value="SPG">SPG</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300">Nama Toko</label>
+                            <input type="text" id="reg-toko" required placeholder="Contoh: TB. Maju Jaya" class="lamp-input w-full p-2.5 mt-1 rounded-xl text-sm outline-none transition">
+                        </div>
+
+                        <!-- Wilayah Otomatis untuk Keperluan PDF PO -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300">Provinsi</label>
+                                <select id="reg-provinsi" required class="lamp-input w-full p-2.5 mt-1 rounded-xl text-xs outline-none transition">
+                                    <option value="" disabled selected>Memuat Provinsi...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300">Kota / Kabupaten</label>
+                                <select id="reg-kota" required disabled class="lamp-input w-full p-2.5 mt-1 rounded-xl text-xs outline-none transition disabled:opacity-50">
+                                    <option value="" disabled selected>Pilih Provinsi...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300">Kecamatan</label>
+                                <select id="reg-kec" required disabled class="lamp-input w-full p-2.5 mt-1 rounded-xl text-xs outline-none transition disabled:opacity-50">
+                                    <option value="" disabled selected>Pilih Kota/Kab...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300">Kelurahan</label>
+                                <select id="reg-kel" required disabled class="lamp-input w-full p-2.5 mt-1 rounded-xl text-xs outline-none transition disabled:opacity-50">
+                                    <option value="" disabled selected>Pilih Kecamatan...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300">Email Login</label>
+                                <input type="email" id="reg-email" required placeholder="email@contoh.com" class="lamp-input w-full p-2.5 mt-1 rounded-xl text-sm outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300">Password (Min. 6 Karakter)</label>
+                                <input type="password" id="reg-password" required minlength="6" placeholder="******" class="lamp-input w-full p-2.5 mt-1 rounded-xl text-sm outline-none transition">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="lamp-btn-gold w-full py-3 mt-2 rounded-xl font-extrabold text-sm transition transform hover:-translate-y-0.5 active:scale-95">
+                            Buat Akun
+                        </button>
+                    </form>
+                    <div class="mt-4 text-center">
+                        <button type="button" onclick="toggleAuthView('login')" class="text-amber-300 font-bold text-xs sm:text-sm hover:underline transition">
+                            <i class="fas fa-arrow-left mr-1"></i> Kembali ke Login
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- DASHBOARD UTAMA -->
+    <div id="dashboard-wrapper" class="hidden h-screen bg-gray-50 dark:bg-darkbg flex-col overflow-hidden">
+        <!-- Navbar -->
+        <nav class="bg-white/90 dark:bg-darkcard/90 backdrop-blur-md shadow-sm px-4 py-3 flex justify-between items-center flex-shrink-0 z-40 border-b border-gray-100 dark:border-gray-800 sticky top-0">
+            <div class="flex items-center gap-3">
+                <button id="menu-btn" class="md:hidden text-2xl text-green-600 p-1 focus:outline-none"><i class="fas fa-bars"></i></button>
+                <div class="flex items-center gap-2.5">
+                    <img src="logo.png" alt="Logo" class="w-8 h-8 object-contain rounded-lg" onerror="this.style.display='none'">
+                    <h1 class="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-green-600 to-teal-600 dark:from-green-400 dark:to-teal-400" id="header-title">Dashboard SPM/G/B</h1>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="theme-toggle" class="text-gray-500 hover:text-green-600 bg-gray-100 hover:bg-green-50 dark:bg-gray-800 dark:hover:bg-gray-700 p-2.5 rounded-full transition"><i class="fas fa-moon" id="theme-icon"></i></button>
+                <div class="flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-full border border-gray-200 dark:border-gray-700">
+                    <div class="w-6 h-6 rounded-full bg-green-600 text-white flex justify-center items-center font-bold text-xs"><i class="fas fa-user"></i></div>
+                    <span id="user-profile-name" class="font-semibold text-gray-700 dark:text-gray-300 hidden md:block text-sm">Memuat...</span>
+                </div>
+                <button id="btn-logout" class="bg-red-50 text-red-600 hover:bg-red-500 hover:text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm border border-red-100"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </nav>
+
+        <div class="flex flex-1 overflow-hidden relative">
+            <div id="sidebar-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden md:hidden transition-opacity duration-300"></div>
+
+            <!-- Sidebar (Khusus SPM / SPG / SPB) -->
+            <aside id="sidebar" class="fixed md:static inset-y-0 left-0 transform -translate-x-full md:translate-x-0 w-64 bg-white dark:bg-darkcard shadow-2xl md:shadow-none flex-shrink-0 z-50 overflow-y-auto border-r border-gray-200 dark:border-gray-800 transition-transform duration-300 ease-in-out h-full">
+                <ul id="menu-spm" class="p-4 space-y-2">
+                    <li class="text-[10px] font-black text-gray-400 uppercase tracking-widest px-3 mb-2">Kinerja & Laporan</li>
+                    <li><button id="btn-spm-dash" onclick="bukaMenu('spm-dash', this)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition font-semibold text-gray-600 dark:text-gray-300 hover:bg-green-50 hover:text-green-600"><i class="fas fa-chart-pie w-5 text-center"></i> Dashboard</button></li>
+                    <li><button onclick="bukaMenu('spm-laporan', this)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition font-semibold text-gray-600 dark:text-gray-300 hover:bg-green-50 hover:text-green-600"><i class="fas fa-edit w-5 text-center"></i> Laporan Harian</button></li>
+                    <li><button onclick="bukaMenu('spm-tinta', this)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition font-semibold text-gray-600 dark:text-gray-300 hover:bg-purple-50 hover:text-purple-600"><i class="fas fa-tint w-5 text-center"></i> Pemakaian Tinta</button></li>
+                    <li><button onclick="bukaMenu('spm-fokus', this)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition font-semibold text-gray-600 dark:text-gray-300 hover:bg-orange-50 hover:text-orange-600"><i class="fas fa-bullseye w-5 text-center"></i> Rekap Produk Fokus</button></li>
+                    
+                    <li class="text-[10px] font-black text-gray-400 uppercase tracking-widest px-3 mb-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-800">Target Mandiri</li>
+                    <li><button onclick="bukaMenu('spm-set-target', this)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition font-semibold text-gray-600 dark:text-gray-300 hover:bg-red-50 hover:text-red-600"><i class="fas fa-sliders-h w-5 text-center text-red-500"></i> Set Target Sendiri</button></li>
+
+                    <li class="text-[10px] font-black text-gray-400 uppercase tracking-widest px-3 mb-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-800">Inventory Toko</li>
+                    <li><button onclick="bukaMenu('spm-produk', this)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition font-semibold text-gray-600 dark:text-gray-300 hover:bg-green-50 hover:text-green-600"><i class="fas fa-box-open w-5 text-center"></i> Tambah Produk</button></li>
+                    <li><button onclick="bukaMenu('spm-rekap', this)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition font-semibold text-gray-600 dark:text-gray-300 hover:bg-green-50 hover:text-green-600"><i class="fas fa-list w-5 text-center"></i> Daftar Harga</button></li>
+                    <li><button onclick="bukaMenu('spm-po', this)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition font-semibold text-gray-600 dark:text-gray-300 hover:bg-green-50 hover:text-green-600"><i class="fas fa-file-invoice w-5 text-center text-blue-500"></i> Request PO</button></li>
+                </ul>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 p-4 md:p-8 overflow-y-auto w-full flex flex-col justify-between h-full bg-gray-50/50 dark:bg-transparent">
+                
+                <div class="w-full pb-20 md:pb-10 max-w-7xl mx-auto">
+
+                    <!-- SPM: Dashboard Kinerja -->
+                    <section id="spm-dash" class="menu-section hidden fade-in">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
+                            <h2 class="text-2xl font-bold">Pencapaian (Khusus CCM) <span id="spm-bulan-title" class="text-green-600"></span></h2>
+                            <span class="px-3 py-1 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded-full text-xs font-bold self-start sm:self-auto" id="dash-nama-toko">Toko Aktif</span>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-6"><i class="fas fa-info-circle"></i> Target Harian dipotong libur 4 hari/bulan (Minggu otomatis Rp 0).</p>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                            <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm border-l-4 border-l-indigo-500">
+                                <p class="text-xs text-gray-500 font-bold uppercase">Target Bulanan</p><h4 id="spm-target-bulanan" class="text-lg font-bold mt-1 text-gray-800 dark:text-gray-100">Rp 0</h4>
+                            </div>
+                            <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm border-l-4 border-l-green-500">
+                                <p class="text-xs text-gray-500 font-bold uppercase">Total Pencapaian CCM (%)</p><h4 id="spm-total-capaian" class="text-lg font-bold mt-1 text-green-600">Rp 0 (0%)</h4>
+                            </div>
+                            <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm border-l-4 border-l-orange-500">
+                                <p class="text-xs text-gray-500 font-bold uppercase">Target Harian</p><h4 id="spm-target-harian" class="text-lg font-bold mt-1 text-gray-800 dark:text-gray-100">Rp 0</h4>
+                            </div>
+                            <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm border-l-4 border-l-blue-500">
+                                <p class="text-xs text-gray-500 font-bold uppercase">Pencapaian Hari Ini</p><h4 id="spm-capaian-hari-ini" class="text-lg font-bold mt-1 text-blue-600">Rp 0</h4>
+                            </div>
+                        </div>
+
+                        <div class="mb-8">
+                            <h3 class="text-xl font-bold mb-4"><i class="fas fa-bullseye text-orange-500"></i> Target Produk Fokus (RM)</h3>
+                            <div id="spm-target-fokus-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <div class="bg-white dark:bg-darkcard p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 text-gray-500 text-sm">
+                                    Memuat target produk fokus...
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- GRAFIK TAHUNAN -->
+                        <div class="bg-white dark:bg-darkcard p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 w-full mb-8">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+                                <h3 class="font-bold flex items-center gap-2 text-base sm:text-lg"><i class="fas fa-chart-bar text-green-600"></i> Grafik Target vs Omzet Tahunan (CCM) - <span id="spm-chart-year">2026</span></h3>
+                            </div>
+                            <div class="w-full overflow-x-auto">
+                                <div class="relative w-full min-w-[500px] h-72 sm:h-80 md:h-96">
+                                    <canvas id="spmChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- BARU: SET TARGET MANDIRI (REGULER CCM & FOKUS RM) -->
+                    <section id="spm-set-target" class="menu-section hidden fade-in">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="p-3 bg-red-100 dark:bg-red-900/30 text-red-600 rounded-xl"><i class="fas fa-sliders-h text-xl"></i></div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Pengaturan Target Mandiri</h2>
+                                <p class="text-sm font-medium text-gray-500">Atur target bulanan Reguler (CCM) dan target Produk Fokus (RM) Anda sendiri.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                            <!-- Form Target Reguler (CCM) -->
+                            <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800">
+                                <div class="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+                                    <i class="fas fa-bullseye text-red-500 text-lg"></i>
+                                    <h3 class="font-bold text-lg text-gray-800 dark:text-white">1. Target Bulanan Reguler (CCM)</h3>
+                                </div>
+                                <form id="form-target-mandiri" class="space-y-4">
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Bulan</label>
+                                            <select id="target-bulan" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-red-500 transition">
+                                                <option value="Januari">Januari</option><option value="Februari">Februari</option><option value="Maret">Maret</option><option value="April">April</option><option value="Mei">Mei</option><option value="Juni">Juni</option><option value="Juli">Juli</option><option value="Agustus">Agustus</option><option value="September">September</option><option value="Oktober">Oktober</option><option value="November">November</option><option value="Desember">Desember</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Tahun</label>
+                                            <input type="number" id="target-tahun" value="2026" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-red-500 transition">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Target Nominal CCM (Rp)</label>
+                                        <input type="number" id="target-nominal" required placeholder="Contoh: 50000000" class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-red-500 transition">
+                                    </div>
+                                    <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white p-3.5 rounded-xl font-bold transition shadow-md mt-2">
+                                        <i class="fas fa-save mr-1"></i> Simpan Target Reguler
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Form Target Fokus (RM) -->
+                            <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800">
+                                <div class="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+                                    <i class="fas fa-star text-orange-500 text-lg"></i>
+                                    <h3 class="font-bold text-lg text-gray-800 dark:text-white">2. Target Produk Fokus (Kategori RM)</h3>
+                                </div>
+                                <form id="form-fokus-mandiri" class="space-y-4">
+                                    <div>
+                                        <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Pilih Produk Fokus (Dari Master Produk RM)</label>
+                                        <select id="fokus-produk-select" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-orange-500 transition">
+                                            <option value="" disabled selected>Memuat produk RM Anda...</option>
+                                        </select>
+                                        <p class="text-[11px] text-gray-400 mt-1">*Pastikan produk kategori RM sudah ditambahkan di menu Tambah Produk.</p>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Bulan Target</label>
+                                            <select id="fokus-bulan" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-orange-500 transition">
+                                                <option value="Januari">Januari</option><option value="Februari">Februari</option><option value="Maret">Maret</option><option value="April">April</option><option value="Mei">Mei</option><option value="Juni">Juni</option><option value="Juli">Juli</option><option value="Agustus">Agustus</option><option value="September">September</option><option value="Oktober">Oktober</option><option value="November">November</option><option value="Desember">Desember</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Tahun</label>
+                                            <input type="number" id="fokus-tahun" value="2026" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-orange-500 transition">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Target Berat/Isi (Kg/Lt)</label>
+                                            <input type="number" step="any" id="fokus-volume" required placeholder="Cth: 50" class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-orange-500 transition">
+                                        </div>
+                                        <div>
+                                            <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Target Nilai (Rp)</label>
+                                            <input type="number" id="fokus-nilai" required placeholder="Cth: 5000000" class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-orange-500 transition">
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="w-full bg-orange-500 hover:bg-orange-600 text-white p-3.5 rounded-xl font-bold shadow-md transition mt-2">
+                                        <i class="fas fa-plus-circle mr-1"></i> Tambah Target Fokus
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Daftar Target Fokus yang Sudah Dibuat (Bisa Dihapus Jika Salah Input) -->
+                        <div class="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-800 mb-8">
+                            <div class="p-4 bg-gray-50/80 dark:bg-gray-800/80 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                                <h3 class="font-bold text-sm text-gray-700 dark:text-gray-200"><i class="fas fa-list-ul text-orange-500 mr-2"></i> Daftar Target Produk Fokus Aktif</h3>
+                            </div>
+                            <div class="overflow-x-auto w-full custom-scroll">
+                                <table class="w-full text-left whitespace-nowrap min-w-[600px]">
+                                    <thead class="bg-gray-50 dark:bg-gray-800/50">
+                                        <tr>
+                                            <th class="p-3 text-xs font-bold text-gray-500 uppercase">Periode</th>
+                                            <th class="p-3 text-xs font-bold text-gray-500 uppercase">Nama Produk Fokus</th>
+                                            <th class="p-3 text-xs font-bold text-gray-500 uppercase text-center">Target Kg/Lt</th>
+                                            <th class="p-3 text-xs font-bold text-gray-500 uppercase">Target Nilai (Rp)</th>
+                                            <th class="p-3 text-xs font-bold text-gray-500 uppercase text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="list-target-fokus-mandiri-body" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                        <tr><td colspan="5" class="p-5 text-center text-gray-500 text-sm">Memuat daftar target fokus...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SPM: Tambah Produk -->
+                    <section id="spm-produk" class="menu-section hidden fade-in">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="p-3 bg-green-100 dark:bg-green-900/30 text-green-600 rounded-xl"><i class="fas fa-box-open text-xl"></i></div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Master Data Produk</h2>
+                                <p class="text-sm font-medium text-gray-500">Tambahkan barang/produk yang ada di toko Anda.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800">
+                            <form id="form-produk" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div>
+                                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Kategori</label>
+                                    <select id="prod-kat" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-green-500 transition">
+                                        <option value="" disabled selected>Pilih Kategori</option><option value="CCM">CCM</option><option value="RM">Ready Mix (RM)</option><option value="ALAT">Alat</option><option value="DLL">Lain-lain</option>
+                                    </select>
+                                </div>
+                                <div><label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Nama Produk</label><input type="text" id="prod-nama" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-green-500 transition"></div>
+                                <div>
+                                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Kemasan / Satuan</label>
+                                    <select id="prod-vol" class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-green-500 transition">
+                                        <option value="1 Kg">1 Kg</option>
+                                        <option value="1 Lt">1 Lt</option>
+                                        <option value="2.5 Lt">2.5 Lt</option>
+                                        <option value="4 Kg">4 Kg</option>
+                                        <option value="4.5 Kg">4.5 Kg</option>
+                                        <option value="5 Kg">5 Kg</option>
+                                        <option value="15 Kg">15 Kg</option>
+                                        <option value="15 Lt">15 Lt</option>
+                                        <option value="20 Kg">20 Kg</option>
+                                        <option value="20 Lt">20 Lt</option>
+                                        <option value="22 Kg">22 Kg</option>
+                                        <option value="22.5 Kg">22.5 Kg</option>
+                                        <option value="25 Kg">25 Kg</option>
+                                        <option value="1 Pcs">1 Pcs</option>
+                                        <option value="1 Set">1 Set</option>
+                                        <option value="1 Meter">1 Meter</option>
+                                        <option value="1 Roll">1 Roll</option>  
+                                    </select>
+                                </div>
+                                <div><label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Stock Awal (Qty)</label><input type="number" id="prod-qty" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-green-500 transition" min="0"></div>
+                                <div class="md:col-span-2">
+                                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Harga Patokan (Rp)</label>
+                                    <input type="number" id="prod-harga" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-green-500 transition">
+                                    <p class="text-xs text-red-500 mt-2 font-medium" id="prod-note">*Pilih kategori terlebih dahulu</p>
+                                </div>
+                                <div class="md:col-span-2 mt-2"><button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white p-3.5 rounded-xl font-bold shadow-md transition transform hover:-translate-y-0.5">Simpan Produk</button></div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <!-- SPM: Input Laporan & Snapshot Toko -->
+                    <section id="spm-laporan" class="menu-section hidden fade-in">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="p-3 bg-green-100 dark:bg-green-900/30 text-green-600 rounded-xl"><i class="fas fa-edit text-xl"></i></div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Input Penjualan Harian</h2>
+                                <p class="text-sm font-medium text-gray-500">Catat transaksi omzet dengan cermat.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-gray-100 dark:border-gray-800 max-w-2xl mb-8 relative">
+                            <!-- Indikator Snapshot -->
+                            <div class="absolute top-4 right-4 px-3 py-1 bg-green-50 text-green-600 dark:bg-gray-800 dark:text-green-400 rounded-full text-xs font-bold flex items-center gap-2 border border-green-100 dark:border-gray-700">
+                                <i class="fas fa-store"></i> <span id="indikator-toko-spm">Toko Aktif</span>
+                            </div>
+
+                            <form id="form-laporan" class="space-y-5 mt-4">
+                                <div><label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Tanggal Penjualan</label><input type="date" id="lap-tgl" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-green-500 transition"></div>
+                                <div>
+                                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Pilih Produk</label>
+                                    <div class="relative mt-1 mb-2">
+                                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400"><i class="fas fa-search"></i></span>
+                                        <input type="text" id="search-lap-produk" onkeyup="filterLaporanProduk()" placeholder="Ketik nama produk untuk mencari..." class="w-full pl-10 pr-4 py-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-green-500 transition border-gray-200 dark:border-gray-700">
+                                    </div>
+                                    <select id="lap-produk" required class="w-full p-3 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-green-500 transition">
+                                        <option value="" disabled selected>Memuat Data Produk Toko...</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div><label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Qty Terjual</label><input type="number" id="lap-qty" required class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white outline-none focus:ring-2 focus:ring-green-500 transition" min="1" value="1"></div>
+                                    <div><label class="text-sm font-semibold text-gray-700 dark:text-gray-300">Harga Satuan (Rp)</label><input type="number" id="lap-harga" required class="w-full p-3 mt-1 border rounded-xl bg-gray-100 dark:bg-gray-800 outline-none"></div>
+                                </div>
+                                <div class="mt-4 p-4 bg-green-50 dark:bg-green-900/10 rounded-xl border border-green-100 dark:border-green-900/30">
+                                    <label class="text-xs font-bold text-green-600 uppercase tracking-wider">Total Transaksi</label>
+                                    <input type="text" id="lap-total" readonly class="w-full p-2 mt-1 bg-transparent border-none font-black text-2xl text-green-700 dark:text-green-400 outline-none" value="Rp 0">
+                                </div>
+                                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white p-4 mt-2 rounded-xl font-bold shadow-md transition transform hover:-translate-y-0.5"><i class="fas fa-paper-plane mr-2"></i>Kirim Laporan</button>
+                            </form>
+                        </div>
+
+                        <!-- HISTORI PENJUALAN HARIAN & PENCARIAN -->
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-4">
+                            <h3 class="text-xl font-bold text-gray-800 dark:text-white"><i class="fas fa-history text-green-500 mr-2"></i> Rekap & Histori Penjualan</h3>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="date" id="filter-search-tgl" onchange="filterHistoriPenjualan()" class="p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none">
+                                
+                                <select id="filter-search-kategori" onchange="filterHistoriPenjualan()" class="p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none">
+                                    <option value="">Semua Kategori</option>
+                                    <option value="CCM">CCM</option>
+                                    <option value="RM">Ready Mix (RM)</option>
+                                    <option value="ALAT">Alat</option>
+                                    <option value="DLL">Lain-lain</option>
+                                </select>
+
+                                <select id="filter-search-bulan" onchange="filterHistoriPenjualan()" class="p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none">
+                                    <option value="">Semua Bulan</option>
+                                    <option value="Januari">Januari</option><option value="Februari">Februari</option><option value="Maret">Maret</option><option value="April">April</option><option value="Mei">Mei</option><option value="Juni">Juni</option><option value="Juli">Juli</option><option value="Agustus">Agustus</option><option value="September">September</option><option value="Oktober">Oktober</option><option value="November">November</option><option value="Desember">Desember</option>
+                                </select>
+                                <input type="text" id="filter-search-tahun" onkeyup="filterHistoriPenjualan()" placeholder="Tahun (Cth: 2026)" class="w-32 p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none">
+                                <button onclick="resetFilterHistori()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 text-xs font-bold rounded-xl transition">Reset</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-800 mb-8">
+                            <div class="overflow-x-auto overflow-y-auto max-h-[400px] w-full custom-scroll relative">
+                                <table class="w-full text-left whitespace-nowrap min-w-[800px]">
+                                    <thead class="bg-gray-50/80 dark:bg-gray-800/80 backdrop-blur sticky top-0 z-10 shadow-sm">
+                                        <tr>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Tanggal</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Toko</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Kategori</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Detail Produk</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Kemasan</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Qty</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Total Rp</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="spm-histori-body" class="divide-y divide-gray-100 dark:divide-gray-800 relative z-0">
+                                        <tr><td colspan="8" class="p-6 text-center text-gray-500">Memuat histori penjualan...</td></tr>
+                                    </tbody>
+                                    <tfoot id="spm-histori-tfoot" class="sticky bottom-0 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>                         
+                    </section>
+
+                    <!-- SECTION SPM - LAPORAN PEMAKAIAN TINTA -->
+                    <section id="spm-tinta" class="menu-section hidden fade-in">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-3 bg-purple-100 dark:bg-purple-900/30 text-purple-600 rounded-xl"><i class="fas fa-tint text-xl"></i></div>
+                                <div>
+                                    <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Laporan Pemakaian Tinta</h2>
+                                    <p class="text-sm font-medium text-gray-500">Rekap data pemakaian khusus produk Colourant (Tidak dihitung sebagai Omzet).</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="spm-tinta-bulan" onchange="renderSPMTintaTable()" class="p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none focus:ring-2 focus:ring-purple-500">
+                                    <option value="">Semua Bulan</option>
+                                    <option value="Januari">Januari</option><option value="Februari">Februari</option><option value="Maret">Maret</option><option value="April">April</option><option value="Mei">Mei</option><option value="Juni">Juni</option><option value="Juli">Juli</option><option value="Agustus">Agustus</option><option value="September">September</option><option value="Oktober">Oktober</option><option value="November">November</option><option value="Desember">Desember</option>
+                                </select>
+                                <input type="text" id="spm-tinta-tahun" onkeyup="renderSPMTintaTable()" placeholder="Tahun (Cth: 2026)" class="w-32 p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none focus:ring-2 focus:ring-purple-500">
+                            </div>
+                        </div>
+                      
+                        <div class="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-800 mb-8">
+                            <div class="overflow-x-auto w-full custom-scroll">
+                                <table class="w-full text-left whitespace-nowrap min-w-[700px]">
+                                    <thead class="bg-gray-50/80 dark:bg-gray-800/80 backdrop-blur">
+                                        <tr>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Tanggal. Bulan. Tahun</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Description</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Qty Pemakaian</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Sisa Stock</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="spm-tinta-body" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                        <tr><td colspan="5" class="p-6 text-center text-gray-500">Memuat laporan tinta...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION SPM - PENCAPAIAN PRODUK FOKUS -->
+                    <section id="spm-fokus" class="menu-section hidden fade-in">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-3 bg-orange-100 dark:bg-orange-900/30 text-orange-600 rounded-xl"><i class="fas fa-bullseye text-xl"></i></div>
+                                <div>
+                                    <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Rekap Pencapaian Produk Fokus</h2>
+                                    <p class="text-sm font-medium text-gray-500">Pantau rincian target berat/isi produk fokus secara menyamping.</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="spm-rekap-fokus-bulan" onchange="renderSPMRekapFokusTable()" class="p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none">
+                                    <option value="">Semua Bulan</option>
+                                    <option value="Januari">Januari</option><option value="Februari">Februari</option><option value="Maret">Maret</option><option value="April">April</option><option value="Mei">Mei</option><option value="Juni">Juni</option><option value="Juli">Juli</option><option value="Agustus">Agustus</option><option value="September">September</option><option value="Oktober">Oktober</option><option value="November">November</option><option value="Desember">Desember</option>
+                                </select>
+                                <input type="text" id="spm-rekap-fokus-tahun" onkeyup="renderSPMRekapFokusTable()" placeholder="Tahun (Cth: 2026)" class="w-32 p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none">
+                                <button onclick="exportTableToExcel('spm-rekap-fokus-table', 'Rekap_Penjualan_Target_Fokus_SPM.xls')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition shadow-sm"><i class="fas fa-file-excel mr-1"></i> Excel</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-800 mb-8">
+                            <div class="overflow-x-auto w-full custom-scroll">
+                                <table id="spm-rekap-fokus-table" class="w-full text-left whitespace-nowrap min-w-[700px]">
+                                    <thead class="bg-gray-50/80 dark:bg-gray-800/80 backdrop-blur" id="spm-rekap-fokus-head">
+                                    </thead>
+                                    <tbody id="spm-rekap-fokus-body" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                        <tr><td class="p-6 text-center text-gray-500">Memuat data produk fokus...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SPM: FITUR PO KE SALES -->
+                    <section id="spm-po" class="menu-section hidden fade-in">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="p-3 bg-blue-100 dark:bg-blue-900/30 text-blue-600 rounded-xl"><i class="fas fa-file-invoice text-xl"></i></div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Purchase Order (PO) ke Sales</h2>
+                                <p class="text-sm font-medium text-gray-500">Request stok barang otomatis via WhatsApp & PDF.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 max-w-2xl">
+                            <form id="form-po" class="space-y-4">
+                                <div>
+                                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">No WhatsApp Penerima (Sales)</label>
+                                    <input type="text" id="po-wa" required placeholder="Cth: 6281234567890 (Gunakan awalan 62)" class="w-full p-3 mt-1 border rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition">
+                                </div>
+                                
+                                <!-- Kotak Tambah Barang -->
+                                <div class="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700 mb-2">
+                                    <h3 class="text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Tambah Barang ke Order</h3>
+                                    <div class="space-y-3">
+                                        <div>
+                                            <label class="text-xs font-semibold text-gray-600 dark:text-gray-400">Pilih Produk</label>
+                                            <div class="relative mt-1 mb-2">
+                                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400"><i class="fas fa-search"></i></span>
+                                                <input type="text" id="search-po-produk" onkeyup="filterPOProduk()" placeholder="Ketik nama produk untuk mencari..." class="w-full pl-10 pr-4 py-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition border-gray-200 dark:border-gray-700">
+                                            </div>
+                                            <select id="po-produk" class="w-full p-2.5 border rounded-lg bg-white dark:bg-gray-900 focus:ring-2 focus:ring-blue-500 outline-none transition text-sm">
+                                                <option value="" disabled selected>Memuat Data Produk Toko...</option>
+                                            </select>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-3 items-end">
+                                            <div>
+                                                <label class="text-xs font-semibold text-gray-600 dark:text-gray-400">Qty Order</label>
+                                                <input type="number" id="po-qty" class="w-full p-2.5 mt-1 border rounded-lg bg-white dark:bg-gray-900 focus:ring-2 focus:ring-blue-500 outline-none transition text-sm" min="1" value="1">
+                                            </div>
+                                            <button type="button" onclick="tambahItemPO()" class="w-full bg-blue-100 hover:bg-blue-200 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400 p-2.5 rounded-lg font-bold transition text-sm flex items-center justify-center gap-1 shadow-sm">
+                                                <i class="fas fa-plus"></i> Tambah
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Tabel Daftar Order -->
+                                <div>
+                                    <h3 class="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Daftar List PO:</h3>
+                                    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+                                        <table class="w-full text-left text-sm">
+                                            <thead class="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
+                                                <tr>
+                                                    <th class="p-3 font-semibold">Detail Produk</th>
+                                                    <th class="p-3 font-semibold w-16 text-center">Qty</th>
+                                                    <th class="p-3 font-semibold w-12 text-center"><i class="fas fa-cog"></i></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="po-list-body" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                                <tr><td colspan="3" class="p-4 text-center text-gray-400 text-xs italic">Belum ada barang ditambahkan.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="w-full bg-[#25D366] hover:bg-green-600 text-white p-4 mt-4 rounded-xl font-bold shadow-md transition-transform transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                    <i class="fab fa-whatsapp text-xl"></i> Download PDF & Kirim WA
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- TABEL HISTORI PO & PENERIMAAN BARANG -->
+                        <div class="mt-8 mb-8">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-4">
+                                <h3 class="text-xl font-bold text-gray-800 dark:text-white"><i class="fas fa-history text-blue-500 mr-2"></i> Histori PO & Penerimaan Barang</h3>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <select id="filter-po-bulan" onchange="renderPOHistoryTable()" class="p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="">Semua Bulan</option>
+                                        <option value="Januari">Januari</option><option value="Februari">Februari</option><option value="Maret">Maret</option><option value="April">April</option><option value="Mei">Mei</option><option value="Juni">Juni</option><option value="Juli">Juli</option><option value="Agustus">Agustus</option><option value="September">September</option><option value="Oktober">Oktober</option><option value="November">November</option><option value="Desember">Desember</option>
+                                    </select>
+                                    <input type="text" id="filter-po-tahun" onkeyup="renderPOHistoryTable()" placeholder="Tahun (Cth: 2026)" class="w-32 p-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none focus:ring-2 focus:ring-blue-500">
+                                    <button onclick="resetFilterPOHistory()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 text-xs font-bold rounded-xl transition">Reset</button>
+                                </div>
+                            </div>
+                            <div class="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-800">
+                                <div class="overflow-x-auto overflow-y-auto max-h-[300px] w-full custom-scroll">
+                                    <table class="w-full text-left whitespace-nowrap min-w-[600px]">
+                                        <thead class="bg-gray-50/80 dark:bg-gray-800/80 backdrop-blur sticky top-0 z-10">
+                                            <tr>
+                                                <th class="p-4 text-xs font-bold text-gray-500 uppercase">Tanggal Request</th>
+                                                <th class="p-4 text-xs font-bold text-gray-500 uppercase">Detail Produk</th>
+                                                <th class="p-4 text-xs font-bold text-gray-500 uppercase text-center">Qty Order</th>
+                                                <th class="p-4 text-xs font-bold text-gray-500 uppercase text-center">Status</th>
+                                                <th class="p-4 text-xs font-bold text-gray-500 uppercase text-center">Aksi (Barang Datang)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="po-history-body" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                            <tr><td colspan="5" class="p-6 text-center text-gray-500">Memuat histori PO...</td></tr>
+                                        </tbody>
+                                        <tfoot id="po-history-tfoot" class="sticky bottom-0 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SPM: Daftar Harga & Produk -->
+                    <section id="spm-rekap" class="menu-section hidden fade-in">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-3">
+                            <h2 class="text-2xl font-bold">Daftar Produk & Harga</h2>
+                            <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+                                <select id="filter-kategori-produk" onchange="filterRekapProduk()" class="w-full sm:w-40 p-2 py-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none focus:ring-2 focus:ring-green-500 border-gray-200 dark:border-gray-700 transition">
+                                    <option value="">Semua Kategori</option>
+                                    <option value="CCM">CCM</option>
+                                    <option value="RM">Ready Mix (RM)</option>
+                                    <option value="ALAT">Alat</option>
+                                    <option value="DLL">Lain-lain</option>
+                                </select>
+                                <div class="relative w-full sm:w-64">
+                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400"><i class="fas fa-search"></i></span>
+                                    <input type="text" id="search-rekap-produk" onkeyup="filterRekapProduk()" placeholder="Cari nama produk..." class="w-full pl-10 pr-4 py-2 border rounded-xl text-sm bg-white dark:bg-gray-900 outline-none focus:ring-2 focus:ring-green-500 border-gray-200 dark:border-gray-700 transition">
+                                </div>
+                                <button onclick="exportProdukToExcel()" class="px-3.5 py-2 bg-[#107c41] hover:bg-green-700 text-white text-xs font-bold rounded-xl transition shadow-sm"><i class="fas fa-file-excel mr-1"></i> Excel</button>
+                                <button onclick="exportProdukToPDF()" class="px-3.5 py-2 bg-[#d32f2f] hover:bg-red-700 text-white text-xs font-bold rounded-xl transition shadow-sm"><i class="fas fa-file-pdf mr-1"></i> PDF</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-800">
+                            <div class="overflow-x-auto overflow-y-auto max-h-[400px] w-full custom-scroll">
+                                <table class="w-full text-left whitespace-nowrap min-w-[500px]">
+                                    <thead class="bg-gray-50/80 dark:bg-gray-800/80 backdrop-blur sticky top-0 z-10">
+                                        <tr>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Kategori</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Nama Produk</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Stok (Qty)</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Kemasan (Satuan)</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase">Harga</th>
+                                            <th class="p-4 text-xs font-bold text-gray-500 uppercase text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="spm-produk-body" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                        <tr><td colspan="6" class="p-6 text-center text-gray-500">Memuat Data...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- FOOTER -->
+                <footer class="mt-6 pt-6 pb-6 border-t border-gray-200 dark:border-gray-800 flex justify-center text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center flex-shrink-0">
+                    <div>
+                        © Copyright App by Bg Fer - 2026
+                    </div>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating WhatsApp Button -->
+    <a id="wa-btn" href="https://wa.me/6285719134016" target="_blank" class="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-[100] flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1ebd56] text-white px-3 py-2 rounded-full shadow-[0_10px_25px_rgba(37,211,102,0.4)] transition-all duration-300 transform hover:scale-105 border-2 border-white dark:border-darkbg">
+        <i class="fab fa-whatsapp text-lg"></i>
+        <span class="font-bold text-[10px] tracking-wide">Bang FER™</span>
+    </a>
+
+    <!-- Template Tersembunyi Untuk Generate PDF -->
+    <div style="position: absolute; left: -9999px; top: 0; width: 800px;">
+        <div id="po-pdf-template" class="p-10 bg-white text-black w-full font-sans">
+            <div class="text-center mb-8 border-b-4 border-black pb-4">
+                <h1 class="text-4xl font-extrabold uppercase tracking-widest text-black">PURCHASE ORDER (PO)</h1>
+            </div>
+            
+            <div class="flex justify-between mb-8 text-sm">
+                <div class="w-1/2 pr-4">
+                    <p id="pdf-header-toko" class="font-bold text-2xl uppercase text-black">NAMA TOKO</p>
+                    <p id="pdf-header-alamat" class="text-gray-700 font-medium mt-1 leading-relaxed">Alamat Toko</p>
+                </div>
+                <div class="text-right w-1/2">
+                    <p class="font-bold text-gray-700">Toko Pemesan:</p>
+                    <p id="pdf-right-toko" class="font-bold text-xl uppercase mt-1 text-black">NAMA TOKO</p>
+                    
+                    <p class="font-bold text-gray-700 mt-4">Tanggal Buat PO:</p>
+                    <p id="pdf-tgl-po" class="font-bold text-xl mt-1 text-black">12 Okt 2026</p>
+                </div>
+            </div>
+
+            <table class="w-full text-left border-collapse mt-8">
+                <thead>
+                    <tr class="bg-gray-200">
+                        <th class="border-2 border-black p-3 text-center text-lg text-black w-12">No</th>
+                        <th class="border-2 border-black p-3 text-lg text-black w-1/4">Kategori</th>
+                        <th class="border-2 border-black p-3 text-lg text-black">Nama Barang</th>
+                        <th class="border-2 border-black p-3 text-center text-lg text-black w-1/5">Kemasan</th>
+                        <th class="border-2 border-black p-3 text-center text-lg text-black w-24">Qty Order</th>
+                    </tr>
+                </thead>
+                <tbody id="pdf-table-body">
+                </tbody>
+            </table>
+
+            <div class="mt-24 flex justify-end">
+                <div class="text-center w-64">
+                    <p class="mb-24 text-lg text-black font-medium">Hormat Kami,</p>
+                    <p id="pdf-ttd-nama" class="font-bold text-xl underline uppercase text-black">NAMA SPM</p>
+                    <p class="text-gray-700 font-medium">(SPM / SPG / SPB)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT FIREBASE LOGIC UTAMA (VARIAN MANDIRI) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, getDoc, collection, addDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+        apiKey: "AIzaSyCAPhM8b9qINl-zUgNDuVUbJNnMdvxtBtY",
+        authDomain: "laporan-penjualan-spm-g.firebaseapp.com",
+        projectId: "laporan-penjualan-spm-g",
+        storageBucket: "laporan-penjualan-spm-g.firebasestorage.app",
+        messagingSenderId: "718348643877",
+        appId: "1:718348643877:web:cbf4aae152f70b940319cc",
+        measurementId: "G-WEQJNX547N"
+      };
+
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+            didOpen: (toast) => {
+                toast.addEventListener('mouseenter', Swal.stopTimer)
+                toast.addEventListener('mouseleave', Swal.resumeTimer)
+            }
+        });
+
+        let currentUser = null;
+        let rawHistoriPenjualanList = [];
+        const bulanArray = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+        
+        const formatRp = (angka) => "Rp " + parseInt(angka).toLocaleString('id-ID');
+        
+        const loader = document.getElementById('initial-loader');
+        const authWrapper = document.getElementById('auth-wrapper');
+        const dashWrapper = document.getElementById('dashboard-wrapper');
+
+        let rawProdukListSPM = []; 
+        window.globalUserData = null;
+
+        function bersihkanNamaProdukFokus(namaAsli) {
+            if (!namaAsli) return '';
+            let bersih = namaAsli
+                .replace(/\b(White|Black|Pastel|Cream|Grey|Gray|Red|Blue|Green|Yellow|Clear|Transparent|Putih|Hitam|Merah|Biru|Hijau|Kuning|Pink|Orange|Oranye|Jingga|Purple|Ungu|Brown|Coklat|Cokelat|Gold|Golden|Emas|Silver|Perak|Navy|Maroon|Mocca|Mocha|Ivory|Gading|Olive|Zaitun|Teal|Magenta|Violet|Turquoise|Tosca|Cyan|Amber|Coral|Salmon|Peach|Lavender|Lilac|Mint|Sage|Khaki|Tan|Charcoal|Slate|Steel|Champagne|Bronze|Copper|Light|Dark|Bright|Deep|Soft|Pale|Muda|Tua|Cerah|Gelap)\b/gi, '')
+                .replace(/\b\d+\b/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return bersih || namaAsli;
+        }
+
+        function cekKecocokanProdukFokus(inputNama, fokusNama) {
+            let bersihInput = bersihkanNamaProdukFokus(inputNama).toLowerCase();
+            let bersihFokus = bersihkanNamaProdukFokus(fokusNama).toLowerCase();
+            if (bersihInput.includes(bersihFokus) || bersihFokus.includes(bersihInput)) return true;
+            
+            let tokensFokus = bersihFokus.split(' ').filter(t => t.length > 1);
+            let tokensInput = bersihInput.split(' ').filter(t => t.length > 1);
+            if (tokensFokus.length > 0 && tokensFokus.every(token => tokensInput.includes(token))) {
+                return true;
+            }
+            return false;
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                try {
+                    const userDoc = await getDoc(doc(db, "users", user.uid));
+                    if (userDoc.exists()) {
+                        const data = userDoc.data();
+                        window.globalUserData = data; 
+                        const jabatan = data.jabatan || 'SPM';
+                        document.getElementById('user-profile-name').innerText = `${data.nama} (${jabatan})`;
+                        document.getElementById('header-title').innerText = `Dashboard ${jabatan}`;
+
+                        if(document.getElementById('indikator-toko-spm')) {
+                            document.getElementById('indikator-toko-spm').innerText = data.toko || 'Toko Aktif';
+                        }
+                        if(document.getElementById('dash-nama-toko')) {
+                            document.getElementById('dash-nama-toko').innerText = data.toko || 'Toko Aktif';
+                        }
+                    }
+                    
+                    window.bukaMenu('spm-dash', document.getElementById('btn-spm-dash'));
+                    inisialisasiDataMandiri(user.uid);
+                    
+                    loader.classList.add('opacity-0');
+                    setTimeout(() => {
+                        loader.classList.add('hidden');
+                        authWrapper.classList.add('hidden');
+                        dashWrapper.classList.remove('hidden', 'flex');
+                        dashWrapper.classList.add('flex');
+                    }, 300);
+
+                } catch (error) {
+                    console.error("Gagal memuat profil:", error);
+                    loader.classList.add('hidden');
+                }
+            } else {
+                loader.classList.add('opacity-0');
+                setTimeout(() => {
+                    loader.classList.add('hidden');
+                    dashWrapper.classList.add('hidden');
+                    dashWrapper.classList.remove('flex');
+                    authWrapper.classList.remove('hidden');
+                    authWrapper.classList.add('flex');
+                    if (typeof window.resetLampState === 'function') {
+                        window.resetLampState();
+                    }
+                }, 200);
+            }
+        });
+
+        // ================= INIT DATA MANDIRI SPM / SPG / SPB =================
+        function inisialisasiDataMandiri(uid) {
+            const date = new Date();
+            const currentBulanIndex = date.getMonth();
+            const currentBulan = bulanArray[currentBulanIndex];
+            const currentTahun = date.getFullYear().toString();
+            const todayStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+            
+            document.getElementById('spm-bulan-title').innerText = `(${currentBulan} ${currentTahun})`;
+            document.getElementById('spm-chart-year').innerText = currentTahun;
+            document.getElementById('lap-tgl').value = todayStr;
+
+            if(document.getElementById('target-bulan')) document.getElementById('target-bulan').value = currentBulan;
+            if(document.getElementById('target-tahun')) document.getElementById('target-tahun').value = currentTahun;
+            if(document.getElementById('fokus-bulan')) document.getElementById('fokus-bulan').value = currentBulan;
+            if(document.getElementById('fokus-tahun')) document.getElementById('fokus-tahun').value = currentTahun;
+
+            const elSpmBulan = document.getElementById('spm-rekap-fokus-bulan');
+            if(elSpmBulan) elSpmBulan.value = currentBulan;
+            const elSpmTahun = document.getElementById('spm-rekap-fokus-tahun');
+            if(elSpmTahun) elSpmTahun.value = currentTahun;
+
+            const elSpmTintaBulan = document.getElementById('spm-tinta-bulan');
+            if(elSpmTintaBulan) elSpmTintaBulan.value = currentBulan;
+            const elSpmTintaTahun = document.getElementById('spm-tinta-tahun');
+            if(elSpmTintaTahun) elSpmTintaTahun.value = currentTahun;
+
+            const elPoHistBulan = document.getElementById('filter-po-bulan');
+            if(elPoHistBulan) elPoHistBulan.value = currentBulan;
+            const elPoHistTahun = document.getElementById('filter-po-tahun');
+            if(elPoHistTahun) elPoHistTahun.value = currentTahun;
+          
+            const daysInMonth = new Date(parseInt(currentTahun), currentBulanIndex + 1, 0).getDate();
+            const workDays = (daysInMonth - 4) > 0 ? (daysInMonth - 4) : 1;
+
+            let produkKatMapSPM = {};
+            let produkSatuanMapSPM = {}; 
+            const namaTokoAktif = window.globalUserData?.toko || '';
+
+            let spmTargetRegulerData = [];
+            let spmLaporanData = [];
+            let spmTargetLainData = [];
+            let rawPOHistoryList = [];
+
+            function parseBeratIsi(satuanStr) {
+                if(!satuanStr) return 1;
+                let match = satuanStr.toString().match(/([\d,\.]+)/);
+                if(match) {
+                    return parseFloat(match[1].replace(',', '.')) || 1;
+                }
+                return 1;
+            }
+
+            function renderDaftarTargetFokusMandiri() {
+                const tbody = document.getElementById('list-target-fokus-mandiri-body');
+                if(!tbody) return;
+
+                let html = '';
+                spmTargetLainData.forEach(item => {
+                    let b = item.bulan || (item.tanggal ? bulanArray[new Date(item.tanggal).getMonth()] : '-');
+                    let y = item.tahun || (item.tanggal ? new Date(item.tanggal).getFullYear() : '-');
+                    html += `<tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                        <td class="p-3 text-sm font-semibold">${b} ${y}</td>
+                        <td class="p-3 text-sm font-bold text-orange-600">${item.produk}</td>
+                        <td class="p-3 text-sm text-center font-bold">${item.volume}</td>
+                        <td class="p-3 text-sm font-bold text-indigo-600">${formatRp(item.nilai)}</td>
+                        <td class="p-3 text-center">
+                            <button onclick="hapusTargetFokusMandiri('${item.id}')" class="px-3 py-1 bg-red-50 hover:bg-red-500 hover:text-white text-red-600 rounded-lg text-xs font-bold transition border border-red-100"><i class="fas fa-trash"></i> Hapus</button>
+                        </td>
+                    </tr>`;
+                });
+                if(spmTargetLainData.length === 0) {
+                    html = '<tr><td colspan="5" class="p-5 text-center text-gray-500 text-sm italic">Belum ada target produk fokus yang diatur.</td></tr>';
+                }
+                tbody.innerHTML = html;
+            }
+
+            window.renderSPMRekapFokusTable = function() {
+                const date = new Date();
+                const defaultBulan = bulanArray[date.getMonth()];
+                const defaultTahun = date.getFullYear().toString();
+
+                const fMonth = document.getElementById('spm-rekap-fokus-bulan')?.value || defaultBulan;
+                const fYear = (document.getElementById('spm-rekap-fokus-tahun')?.value || defaultTahun).toLowerCase();
+
+                const thead = document.getElementById('spm-rekap-fokus-head');
+                const tbody = document.getElementById('spm-rekap-fokus-body');
+
+                let targetFokusMap = {};
+                spmTargetLainData.forEach(tFokus => {
+                    const katProduk = produkKatMapSPM[tFokus.produk] || 'RM';
+                    if (katProduk === 'CCM') return;
+
+                    let b = tFokus.bulan || (tFokus.tanggal ? bulanArray[new Date(tFokus.tanggal).getMonth()] : defaultBulan);
+                    let y = (tFokus.tahun || (tFokus.tanggal ? new Date(tFokus.tanggal).getFullYear() : defaultTahun)).toString();
+                    
+                    if ((!fMonth || b === fMonth) && (!fYear || y.toLowerCase().includes(fYear))) {
+                        let namaProdFokus = bersihkanNamaProdukFokus(tFokus.produk);
+                        let key = `${b}_${y}_${namaProdFokus}`;
+                        
+                        if(!targetFokusMap[key]) {
+                            targetFokusMap[key] = {
+                                bulan: b, tahun: y, periode: `${b} ${y}`,
+                                produk: namaProdFokus, targetVol: 0, targetNilai: 0, capVol: 0, capNilai: 0
+                            };
+                        }
+                        targetFokusMap[key].targetVol += (parseFloat(tFokus.volume) || 0);
+                        targetFokusMap[key].targetNilai += (parseFloat(tFokus.nilai) || 0);
+                    }
+                });
+
+                spmLaporanData.forEach(lap => {
+                    if(!lap.nama_produk) return;
+                    const kat = produkKatMapSPM[lap.produk_id] || produkKatMapSPM[lap.nama_produk] || '';
+                    if (kat === 'CCM') return;
+
+                    let lapBulan = lap.bulan, lapTahun = lap.tahun;
+
+                    for(let key in targetFokusMap) {
+                        let f = targetFokusMap[key];
+                        if (f.bulan === lapBulan && f.tahun === lapTahun) {
+                            if (cekKecocokanProdukFokus(lap.nama_produk, f.produk)) {
+                                let sat = lap.satuan || lap.kemasan || produkSatuanMapSPM[lap.produk_id] || produkSatuanMapSPM[f.produk] || '1';
+                                let multiplier = parseBeratIsi(sat);
+                                f.capVol += (parseFloat(lap.qty) || 0) * multiplier;
+                                f.capNilai += (parseFloat(lap.total) || 0);
+                            }
+                        }
+                    }
+                });
+
+                const listFokus = Object.values(targetFokusMap);
+
+                if (listFokus.length === 0) {
+                    if (thead) thead.innerHTML = `<tr><th class="p-4 text-xs font-bold text-gray-500 uppercase">Data Target Fokus</th></tr>`;
+                    if (tbody) tbody.innerHTML = `<tr><td class="p-6 text-center text-gray-500">Tidak ada target produk fokus untuk periode ${fMonth || 'Semua Bulan'} ${fYear}.</td></tr>`;
+                    return;
+                }
+
+                const uniqueProducts = [...new Set(listFokus.map(item => item.produk))];
+                let groupedPeriod = {};
+                listFokus.forEach(item => {
+                    let pKey = `${item.bulan}_${item.tahun}`;
+                    if(!groupedPeriod[pKey]) {
+                        groupedPeriod[pKey] = { periode: item.periode, bulan: item.bulan, tahun: item.tahun, products: {} };
+                    }
+                    groupedPeriod[pKey].products[item.produk] = item;
+                });
+
+                let tr1 = `<tr>
+                    <th rowspan="2" class="p-4 text-xs font-bold text-gray-500 uppercase align-middle bg-gray-50 dark:bg-gray-800/80 sticky left-0 z-20 shadow-[1px_0_0_#f3f4f6] dark:shadow-[1px_0_0_#1f2937]">Nama Toko & SPM</th>
+                    <th rowspan="2" class="p-4 text-xs font-bold text-gray-500 uppercase align-middle text-center bg-gray-50 dark:bg-gray-800/80">Periode</th>`;
+                let tr2 = `<tr>`;
+
+                uniqueProducts.forEach(prod => {
+                    tr1 += `<th colspan="3" class="p-3 text-xs font-bold text-orange-600 dark:text-orange-400 uppercase text-center border-b border-gray-200 dark:border-gray-700 border-r border-gray-200 dark:border-gray-700 bg-orange-50 dark:bg-orange-900/10">${prod}</th>`;
+                    tr2 += `
+                        <th class="p-2 text-[10px] font-bold text-gray-500 uppercase text-center bg-gray-50 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-700">TARGET</th>
+                        <th class="p-2 text-[10px] font-bold text-gray-500 uppercase text-center bg-gray-50 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-700">ACV</th>
+                        <th class="p-2 text-[10px] font-bold text-gray-500 uppercase text-center bg-gray-50 dark:bg-gray-800/80 border-r border-b border-gray-200 dark:border-gray-700">%</th>
+                    `;
+                });
+                tr1 += `</tr>`; tr2 += `</tr>`;
+                if (thead) thead.innerHTML = tr1 + tr2;
+
+                let html = '';
+                const namaSPMG = window.globalUserData?.nama || 'SPM';
+                Object.values(groupedPeriod).forEach(g => {
+                    html += `<tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition border-b border-gray-100 dark:border-gray-800">
+                        <td class="p-3 border-r border-gray-100 dark:border-gray-800 bg-white dark:bg-darkcard sticky left-0 z-10 shadow-[1px_0_0_#f3f4f6] dark:shadow-[1px_0_0_#1f2937]">
+                            <div class="font-bold text-green-600 text-sm">${namaTokoAktif}</div>
+                            <div class="text-xs text-gray-500 font-medium">${namaSPMG}</div>
+                        </td>
+                        <td class="p-3 text-sm font-semibold text-center border-r border-gray-100 dark:border-gray-800 whitespace-nowrap">${g.periode}</td>`;
+                    
+                    uniqueProducts.forEach(prod => {
+                        let pData = g.products[prod];
+                        if (pData) {
+                            let pctVol = pData.targetVol > 0 ? (pData.capVol / pData.targetVol * 100) : (pData.capVol > 0 ? 100 : 0);
+                            let badgeVol = pctVol >= 100 ? 'text-green-600 font-bold' : (pctVol >= 70 ? 'text-blue-600 font-bold' : 'text-orange-600 font-bold');
+                            html += `
+                                <td class="p-3 text-sm text-center border-gray-100 dark:border-gray-800">${parseFloat(pData.targetVol.toFixed(2))}</td>
+                                <td class="p-3 text-sm font-bold text-center border-gray-100 dark:border-gray-800">${parseFloat(pData.capVol.toFixed(2))}</td>
+                                <td class="p-3 text-sm text-center bg-gray-50/50 dark:bg-gray-800/30 border-r border-gray-200 dark:border-gray-700 ${badgeVol}">${pctVol.toFixed(1)}%</td>
+                            `;
+                        } else {
+                            html += `
+                                <td class="p-3 text-sm text-center text-gray-300 dark:text-gray-600 border-gray-100 dark:border-gray-800">-</td>
+                                <td class="p-3 text-sm text-center text-gray-300 dark:text-gray-600 border-gray-100 dark:border-gray-800">-</td>
+                                <td class="p-3 text-sm text-center text-gray-300 dark:text-gray-600 bg-gray-50/50 dark:bg-gray-800/30 border-r border-gray-200 dark:border-gray-700">-</td>
+                            `;
+                        }
+                    });
+                    html += `</tr>`;
+                });
+                if (tbody) tbody.innerHTML = html;
+            };
+
+            window.renderSPMTintaTable = function() {
+                const fBulan = document.getElementById('spm-tinta-bulan')?.value || '';
+                const fTahun = (document.getElementById('spm-tinta-tahun')?.value || '').toLowerCase();
+                
+                let tintaHtml = '';
+                const filteredTinta = spmLaporanData.filter(lap => {
+                    const isColourant = (lap.nama_produk || '').toLowerCase().includes('colourant');
+                    if (!isColourant) return false;
+                    
+                    let mMatch = !fBulan || lap.bulan === fBulan;
+                    let yMatch = !fTahun || (lap.tahun || '').toLowerCase().includes(fTahun);
+                    return mMatch && yMatch;
+                });
+
+                filteredTinta.forEach(lap => {
+                    const prodInfo = rawProdukListSPM.find(p => p.id === lap.produk_id);
+                    const sisaStok = prodInfo ? prodInfo.qty : '-';
+                    
+                    let formatTgl = '-';
+                    if (lap.tanggal_lengkap) {
+                        const parts = lap.tanggal_lengkap.split('-'); 
+                        if (parts.length === 3) formatTgl = `${parts[2]}. ${lap.bulan}. ${parts[0]}`;
+                    }
+                    
+                    tintaHtml += `<tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                        <td class="p-4 text-sm font-medium text-gray-700 dark:text-gray-300">${formatTgl}</td>
+                        <td class="p-4 text-sm font-semibold">${lap.nama_produk}</td>
+                        <td class="p-4 text-sm font-black text-purple-600">${lap.qty}</td>
+                        <td class="p-4 text-sm font-bold text-gray-600">${sisaStok}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="hapusLaporan('${lap.id}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-500 hover:text-white text-red-600 rounded-lg text-xs font-bold transition border border-red-100 shadow-sm"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+
+                if(filteredTinta.length === 0) tintaHtml = '<tr><td colspan="5" class="p-6 text-center text-gray-500">Belum ada pemakaian tinta/colourant untuk filter bulan dan tahun ini.</td></tr>';
+                const elTinta = document.getElementById('spm-tinta-body');
+                if(elTinta) elTinta.innerHTML = tintaHtml;
+            };
+
+            function renderSPMData() {
+                let tBulananBulanIni = 0;
+                let targetBulananArray = new Array(12).fill(0);
+                spmTargetRegulerData.forEach(trg => {
+                    const bIdx = bulanArray.indexOf(trg.bulan);
+                    const nominal = parseFloat(trg.nominal) || 0;
+                    if(bIdx !== -1) targetBulananArray[bIdx] += nominal;
+                    if(trg.bulan === currentBulan) tBulananBulanIni += nominal;
+                });
+                document.getElementById('spm-target-bulanan').innerText = formatRp(tBulananBulanIni);
+
+                let capaianBulananArray = new Array(12).fill(0);
+                let totalCapBulanIni = 0;
+                let capHariIni = 0;
+                rawHistoriPenjualanList = [];
+
+                spmLaporanData.forEach(lap => {
+                    const isColourant = (lap.nama_produk || '').toLowerCase().includes('colourant');
+                    if (isColourant) return;
+
+                    const kat = produkKatMapSPM[lap.produk_id] || produkKatMapSPM[lap.nama_produk] || 'CCM';
+                    const satuanProd = produkSatuanMapSPM[lap.produk_id] || produkSatuanMapSPM[lap.nama_produk] || lap.satuan || lap.kemasan || '1';
+                    
+                    rawHistoriPenjualanList.push({
+                        id: lap.id, toko: lap.toko || '-', tanggal: lap.tanggal_lengkap || '',
+                        bulan: lap.bulan || '', tahun: lap.tahun || '', kategori: kat,
+                        namaProduk: lap.nama_produk || '-', satuan: satuanProd,
+                        qty: lap.qty || 0, total: lap.total || 0
+                    });
+
+                    if(kat === 'CCM') {
+                        const bIdx = bulanArray.indexOf(lap.bulan);
+                        const tot = parseFloat(lap.total) || 0;
+                        if(bIdx !== -1) capaianBulananArray[bIdx] += tot;
+                        if(lap.bulan === currentBulan) {
+                            totalCapBulanIni += tot;
+                            if(lap.tanggal_lengkap === todayStr) capHariIni += tot; 
+                        }
+                    }
+                });
+
+                if(typeof window.filterHistoriPenjualan === 'function') {
+                    window.filterHistoriPenjualan();
+                } else {
+                    renderTabelHistori(rawHistoriPenjualanList);
+                }
+
+                const baseTargetHarian = tBulananBulanIni / workDays;
+                let targetHarianFinal = (date.getDay() === 0) ? 0 : baseTargetHarian;
+                document.getElementById('spm-target-harian').innerText = formatRp(targetHarianFinal);
+                
+                let pct = tBulananBulanIni > 0 ? (totalCapBulanIni / tBulananBulanIni * 100).toFixed(1) : 0;
+                document.getElementById('spm-total-capaian').innerText = `${formatRp(totalCapBulanIni)} (${pct}%)`;
+                document.getElementById('spm-capaian-hari-ini').innerText = formatRp(capHariIni);
+                updateGrafikTahunanSPM(targetBulananArray, capaianBulananArray, currentTahun);
+
+                let fokusCardHtml = '';
+                let targetFokusMap = {};
+                
+                spmTargetLainData.forEach(tFokus => {
+                    const katProduk = produkKatMapSPM[tFokus.produk] || 'RM';
+                    if (katProduk === 'CCM') return;
+
+                    let b = tFokus.bulan || (tFokus.tanggal ? bulanArray[new Date(tFokus.tanggal).getMonth()] : '');
+                    let y = (tFokus.tahun || (tFokus.tanggal ? new Date(tFokus.tanggal).getFullYear() : '')).toString();
+                    
+                    if (b === currentBulan && y === currentTahun) {
+                        let namaProdFokus = bersihkanNamaProdukFokus(tFokus.produk);
+                        if(!targetFokusMap[namaProdFokus]) {
+                            targetFokusMap[namaProdFokus] = {
+                                nama: namaProdFokus, targetVol: 0, targetNilai: 0, capVol: 0, capNilai: 0
+                            };
+                        }
+                        targetFokusMap[namaProdFokus].targetVol += (parseFloat(tFokus.volume) || 0);
+                        targetFokusMap[namaProdFokus].targetNilai += (parseFloat(tFokus.nilai) || 0);
+                    }
+                });
+
+                const listProdukFokusBulanIni = Object.values(targetFokusMap);
+
+                if(listProdukFokusBulanIni.length === 0) {
+                    document.getElementById('spm-target-fokus-container').innerHTML = `<div class="bg-white dark:bg-darkcard p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 text-gray-500 text-sm col-span-full">Belum ada Target Produk Fokus (RM) untuk bulan ${currentBulan} ${currentTahun}. Atur di menu <b>Set Target Sendiri</b>.</div>`;
+                } else {
+                    const lapBulanIni = spmLaporanData.filter(l => l.bulan === currentBulan && l.tahun === currentTahun);
+                    
+                    lapBulanIni.forEach(l => {
+                        if(!l.nama_produk) return;
+                        const kat = produkKatMapSPM[l.produk_id] || produkKatMapSPM[l.nama_produk] || '';
+                        if (kat === 'CCM') return;
+
+                        listProdukFokusBulanIni.forEach(fokus => {
+                            if (cekKecocokanProdukFokus(l.nama_produk, fokus.nama)) {
+                                let sat = produkSatuanMapSPM[l.produk_id] || produkSatuanMapSPM[l.nama_produk] || l.satuan || l.kemasan || '1';
+                                let multiplier = parseBeratIsi(sat);
+                                
+                                fokus.capVol += (parseFloat(l.qty) || 0) * multiplier;
+                                fokus.capNilai += parseFloat(l.total) || 0;
+                            }
+                        });
+                    });
+
+                    listProdukFokusBulanIni.forEach(fokus => {
+                        let pctNilai = fokus.targetNilai > 0 ? (fokus.capNilai / fokus.targetNilai * 100) : (fokus.capNilai > 0 ? 100 : 0);
+
+                        fokusCardHtml += `
+                        <div class="bg-white dark:bg-darkcard p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <span class="px-2.5 py-1 bg-orange-50 text-orange-600 rounded text-xs font-bold border border-orange-100">Fokus Produk (RM)</span>
+                                    <h4 class="font-bold text-base mt-1 text-gray-800 dark:text-gray-100">${fokus.nama}</h4>
+                                </div>
+                            </div>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">Target Berat/Isi:</span>
+                                    <span class="font-bold">${parseFloat(fokus.capVol.toFixed(2))} / ${fokus.targetVol}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">Target Nilai (Value):</span>
+                                    <span class="font-bold text-indigo-600">${formatRp(fokus.capNilai)} / ${formatRp(fokus.targetNilai)}</span>
+                                </div>
+                                <div class="w-full bg-gray-100 dark:bg-gray-700 rounded-full h-2 mt-3 shadow-inner">
+                                    <div class="bg-orange-500 h-2 rounded-full" style="width: ${Math.min(pctNilai, 100)}%"></div>
+                                </div>
+                                <div class="text-right text-xs font-bold text-gray-500 mt-1">Capaian Nilai: ${pctNilai.toFixed(1)}%</div>
+                            </div>
+                        </div>`;
+                    });
+
+                    document.getElementById('spm-target-fokus-container').innerHTML = fokusCardHtml;
+                }
+                
+                if(window.renderSPMTintaTable) window.renderSPMTintaTable(); 
+                if(window.renderSPMRekapFokusTable) window.renderSPMRekapFokusTable();
+                renderDaftarTargetFokusMandiri();
+            }
+
+            const qProd = query(collection(db, "produk"), where("spm_id", "==", uid));
+            onSnapshot(qProd, (snapProd) => {
+                let pSelectLap = '<option value="" disabled selected>Pilih Produk (Tersedia)...</option>';
+                let pSelectPO = '<option value="" disabled selected>Pilih Produk (Tersedia)...</option>';
+                let pSelectFokus = '<option value="" disabled selected>Pilih Produk Fokus (RM Only)...</option>';
+                let uniqueRMNames = new Set();
+                rawProdukListSPM = [];
+                
+                snapProd.forEach(doc => {
+                    const p = doc.data();
+                    rawProdukListSPM.push({ id: doc.id, ...p });
+                    produkKatMapSPM[doc.id] = p.kategori;
+                    produkKatMapSPM[p.nama] = p.kategori;
+                    produkSatuanMapSPM[doc.id] = p.satuan || '1';
+                    produkSatuanMapSPM[p.nama] = p.satuan || '1';
+                    
+                    const stokProduk = parseFloat(p.qty) || 0;
+                    const isHabis = stokProduk <= 0;
+                    
+                    pSelectLap += `<option value="${doc.id}" data-kat="${p.kategori}" data-nama="${p.nama}" data-satuan="${p.satuan}" data-harga="${p.harga}" data-stok="${stokProduk}" ${isHabis ? 'disabled class="text-red-500 bg-gray-100 dark:bg-gray-800"' : ''}>${p.kategori} - ${p.nama} (${p.satuan}) - [Stok: ${stokProduk}${isHabis ? ' - HABIS' : ''}]</option>`;
+                    pSelectPO += `<option value="${doc.id}" data-kat="${p.kategori}" data-nama="${p.nama}" data-satuan="${p.satuan}" data-harga="${p.harga}">${p.kategori} - ${p.nama} (${p.satuan}) - [Stok: ${stokProduk}]</option>`;
+
+                    if ((p.kategori || '').toUpperCase() === 'RM') {
+                        const namaBersih = bersihkanNamaProdukFokus(p.nama);
+                        if (!uniqueRMNames.has(namaBersih)) {
+                            uniqueRMNames.add(namaBersih);
+                            pSelectFokus += `<option value="${namaBersih}">${namaBersih}</option>`;
+                        }
+                    }
+                });
+                
+                document.getElementById('lap-produk').innerHTML = pSelectLap;
+                if(document.getElementById('po-produk')) document.getElementById('po-produk').innerHTML = pSelectPO;
+                if(document.getElementById('fokus-produk-select')) {
+                    document.getElementById('fokus-produk-select').innerHTML = uniqueRMNames.size > 0 
+                        ? pSelectFokus 
+                        : '<option value="" disabled selected>Belum ada produk kategori RM di Master Produk</option>';
+                }
+
+                renderTabelRekapSPM(rawProdukListSPM);
+                renderSPMData();
+            });
+
+            const qTargetYear = query(collection(db, "target_reguler"), where("spm_id", "==", uid), where("tahun", "==", currentTahun));
+            onSnapshot(qTargetYear, (snapTargetYear) => {
+                spmTargetRegulerData = [];
+                snapTargetYear.forEach(doc => spmTargetRegulerData.push(doc.data()));
+                renderSPMData();
+            });
+
+            const qLapYear = query(collection(db, "laporan"), where("spm_id", "==", uid), where("tahun", "==", currentTahun));
+            onSnapshot(qLapYear, (snapLapYear) => {
+                spmLaporanData = [];
+                snapLapYear.forEach(docSnap => spmLaporanData.push({ id: docSnap.id, ...docSnap.data() }));
+                
+                spmLaporanData.sort((a, b) => {
+                    let dateA = a.created_at ? (a.created_at.toDate ? a.created_at.toDate() : new Date(a.created_at)) : new Date(0);
+                    let dateB = b.created_at ? (b.created_at.toDate ? b.created_at.toDate() : new Date(b.created_at)) : new Date(0);
+                    return dateB - dateA;
+                });
+                
+                renderSPMData();
+            });
+
+            const qTargetLain = query(collection(db, "target_lain"), where("spm_id", "==", uid));
+            onSnapshot(qTargetLain, (snapTgtLain) => {
+                spmTargetLainData = [];
+                snapTgtLain.forEach(docSnap => spmTargetLainData.push({ id: docSnap.id, ...docSnap.data() }));
+                renderSPMData();
+            });
+
+            window.renderPOHistoryTable = function() {
+                const fBulan = document.getElementById('filter-po-bulan')?.value || '';
+                const fTahun = (document.getElementById('filter-po-tahun')?.value || '').trim().toLowerCase();
+
+                const filtered = rawPOHistoryList.filter(data => {
+                    const d = data.tanggal ? new Date(data.tanggal) : null;
+                    const itemBulan = (d && !isNaN(d)) ? bulanArray[d.getMonth()] : '';
+                    const itemTahun = (d && !isNaN(d)) ? d.getFullYear().toString() : '';
+
+                    const matchBulan = !fBulan || itemBulan === fBulan;
+                    const matchTahun = !fTahun || itemTahun.toLowerCase().includes(fTahun);
+                    return matchBulan && matchTahun;
+                });
+
+                let poHistHtml = '';
+                let totalQtyOrder = 0;
+                let totalQtyDiterima = 0;
+                let totalQtyMenunggu = 0;
+
+                filtered.forEach(data => {
+                    const d = new Date(data.tanggal);
+                    const tglFormat = !isNaN(d)
+                        ? d.toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'})
+                        : '-';
+
+                    const qty = parseFloat(data.qty_order) || 0;
+                    totalQtyOrder += qty;
+                    if (data.status === 'SELESAI') {
+                        totalQtyDiterima += qty;
+                    } else {
+                        totalQtyMenunggu += qty;
+                    }
+                    
+                    let statusBadge = data.status === 'SELESAI' 
+                        ? '<span class="px-2 py-1 bg-green-100 text-green-700 rounded text-[10px] font-bold border border-green-200 uppercase">Selesai</span>'
+                        : '<span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded text-[10px] font-bold border border-yellow-200 uppercase">Menunggu</span>';
+                        
+                    let actionBtn = data.status === 'PENDING'
+                        ? `<button onclick="terimaBarangPO('${data.id}', '${data.produk_id}', ${data.qty_order})" class="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs font-bold transition shadow-sm whitespace-nowrap"><i class="fas fa-box-open mr-1"></i> Datang</button>`
+                        : `<span class="text-xs font-bold text-gray-400 whitespace-nowrap"><i class="fas fa-check-double"></i> Diterima</span>`;
+
+                    poHistHtml += `<tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                        <td class="p-3 text-xs text-gray-500">${tglFormat}</td>
+                        <td class="p-3 text-sm font-semibold">${data.nama_produk} <span class="text-[10px] font-bold text-blue-600 border border-blue-200 bg-blue-50 rounded px-1 ml-1">${data.kemasan}</span></td>
+                        <td class="p-3 text-sm text-center font-black text-indigo-600">${data.qty_order}</td>
+                        <td class="p-3 text-sm text-center">${statusBadge}</td>
+                        <td class="p-3 text-center">${actionBtn}</td>
+                    </tr>`;
+                });
+
+                if (filtered.length === 0) {
+                    poHistHtml = '<tr><td colspan="5" class="p-6 text-center text-gray-500 italic">Tidak ada data histori PO untuk filter bulan dan tahun ini.</td></tr>';
+                }
+                const elPoHist = document.getElementById('po-history-body');
+                if (elPoHist) elPoHist.innerHTML = poHistHtml;
+
+                const elPoTfoot = document.getElementById('po-history-tfoot');
+                if (elPoTfoot) {
+                    if (filtered.length > 0) {
+                        elPoTfoot.innerHTML = `
+                        <tr class="bg-blue-50 dark:bg-blue-900/95 border-t border-blue-200 dark:border-blue-700">
+                            <td colspan="2" class="p-3 text-xs font-black text-right text-blue-700 dark:text-blue-300 uppercase tracking-wider backdrop-blur-md">Total Rekap PO (${filtered.length} Item):</td>
+                            <td class="p-3 text-sm font-black text-center text-indigo-600 dark:text-indigo-300 backdrop-blur-md">${totalQtyOrder}</td>
+                            <td colspan="2" class="p-3 text-xs font-bold text-center text-gray-700 dark:text-gray-200 backdrop-blur-md">
+                                <span class="text-green-600 dark:text-green-400">Diterima: ${totalQtyDiterima}</span> &bull; <span class="text-yellow-600 dark:text-yellow-400">Menunggu: ${totalQtyMenunggu}</span>
+                            </td>
+                        </tr>`;
+                    } else {
+                        elPoTfoot.innerHTML = '';
+                    }
+                }
+            };
+
+            window.resetFilterPOHistory = function() {
+                const elBulan = document.getElementById('filter-po-bulan');
+                const elTahun = document.getElementById('filter-po-tahun');
+                if (elBulan) elBulan.value = '';
+                if (elTahun) elTahun.value = '';
+                window.renderPOHistoryTable();
+            };
+
+            const qPoHist = query(collection(db, "po_history"), where("spm_id", "==", uid));
+            onSnapshot(qPoHist, (snapHistPo) => {
+                rawPOHistoryList = [];
+                snapHistPo.forEach(doc => rawPOHistoryList.push({ id: doc.id, ...doc.data() }));
+                rawPOHistoryList.sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal));
+                window.renderPOHistoryTable();
+            });
+        }
+
+        // ================= SUBMIT FORM SET TARGET MANDIRI =================
+        document.getElementById('form-target-mandiri')?.addEventListener('submit', async(e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); btn.disabled = true;
+            const bulan = document.getElementById('target-bulan').value;
+            const tahun = document.getElementById('target-tahun').value;
+            const nominal = document.getElementById('target-nominal').value;
+            
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...`;
+            try {
+                const docId = `${currentUser.uid}_${bulan}_${tahun}`;
+                await setDoc(doc(db, "target_reguler", docId), {
+                    spm_id: currentUser.uid,
+                    toko: window.globalUserData?.toko || '',
+                    bulan: bulan,
+                    tahun: tahun,
+                    nominal: parseFloat(nominal),
+                    created_at: new Date()
+                });
+                Toast.fire({ icon: 'success', title: `Target CCM ${bulan} ${tahun} berhasil disimpan!` });
+                document.getElementById('target-nominal').value = '';
+            } catch(err) { 
+                Swal.fire('Error', err.message, 'error'); 
+            } finally { 
+                btn.disabled = false; 
+                btn.innerHTML = '<i class="fas fa-save mr-1"></i> Simpan Target Reguler'; 
+            }
+        });
+
+        document.getElementById('form-fokus-mandiri')?.addEventListener('submit', async(e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...`;
+            try {
+                const namaProduk = document.getElementById('fokus-produk-select').value;
+                const bulan = document.getElementById('fokus-bulan').value;
+                const tahun = document.getElementById('fokus-tahun').value;
+                const volume = parseFloat(document.getElementById('fokus-volume').value) || 0;
+                const nilai = parseFloat(document.getElementById('fokus-nilai').value) || 0;
+                
+                await addDoc(collection(db, "target_lain"), {
+                    spm_id: currentUser.uid,
+                    toko: window.globalUserData?.toko || '',
+                    produk: namaProduk,
+                    bulan: bulan,
+                    tahun: tahun,
+                    volume: volume,
+                    nilai: nilai,
+                    tanggal: new Date().toISOString()
+                });
+                Toast.fire({ icon: 'success', title: 'Target Produk Fokus berhasil ditambahkan!' });
+                document.getElementById('fokus-volume').value = '';
+                document.getElementById('fokus-nilai').value = '';
+            } catch(err) { 
+                Swal.fire('Error', err.message, 'error'); 
+            } finally { 
+                btn.disabled = false; 
+                btn.innerHTML = '<i class="fas fa-plus-circle mr-1"></i> Tambah Target Fokus'; 
+            }
+        });
+
+        window.hapusTargetFokusMandiri = async function(id) {
+            const res = await Swal.fire({
+                title: 'Hapus Target Fokus?',
+                text: 'Target fokus produk ini akan dihapus.',
+                icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Ya, Hapus'
+            });
+            if(res.isConfirmed) {
+                try {
+                    await deleteDoc(doc(db, "target_lain", id));
+                    Toast.fire({ icon: 'success', title: 'Target fokus dihapus.' });
+                } catch(e) { Swal.fire('Error', e.message, 'error'); }
+            }
+        };
+
+        // ================= FILTER & EXPORT UTILITIES =================
+        window.exportTableToExcel = function(tableId, filename = '') {
+            let downloadLink;
+            let dataType = 'application/vnd.ms-excel';
+            let tableSelect = document.getElementById(tableId);
+            
+            let clonedTable = tableSelect.cloneNode(true);
+            let cells = clonedTable.querySelectorAll('th, td');
+            cells.forEach(cell => {
+                cell.style.border = "1px solid #999999";
+                cell.style.padding = "8px";
+            });
+
+            let tableHTML = clonedTable.outerHTML;
+            filename = filename ? filename+'\.xls' : 'excel_data.xls';
+            downloadLink = document.createElement("a");
+            document.body.appendChild(downloadLink);
+            
+            if(navigator.msSaveOrOpenBlob){
+                let blob = new Blob(['\ufeff', tableHTML], { type: dataType });
+                navigator.msSaveOrOpenBlob(blob, filename);
+            } else{
+                downloadLink.href = 'data:' + dataType + ', ' + encodeURIComponent('\ufeff' + tableHTML);
+                downloadLink.download = filename;
+                downloadLink.click();
+            }
+            document.body.removeChild(downloadLink);
+        };
+
+        window.filterLaporanProduk = function() {
+            const keyword = document.getElementById('search-lap-produk').value.toLowerCase();
+            let pSelect = '<option value="" disabled selected>Pilih Produk (Tersedia)...</option>';
+            
+            const filtered = rawProdukListSPM.filter(p => {
+                const searchString = `${p.kategori || ''} ${p.nama || ''} ${p.satuan || ''}`.toLowerCase();
+                const keywords = keyword.split(' ').filter(k => k.trim() !== '');
+                return keywords.every(kw => searchString.includes(kw));
+            });
+            
+            filtered.forEach(p => {
+                const stokProduk = parseFloat(p.qty) || 0;
+                const isHabis = stokProduk <= 0;
+                pSelect += `<option value="${p.id}" data-kat="${p.kategori}" data-nama="${p.nama}" data-satuan="${p.satuan}" data-harga="${p.harga}" data-stok="${stokProduk}" ${isHabis ? 'disabled class="text-red-500 bg-gray-100 dark:bg-gray-800"' : ''}>${p.kategori} - ${p.nama} (${p.satuan}) - [Stok: ${stokProduk}${isHabis ? ' - HABIS' : ''}]</option>`;
+            });
+            
+            const lapProduk = document.getElementById('lap-produk');
+            lapProduk.innerHTML = pSelect;
+            
+            if (keyword !== '' && filtered.length === 1 && (parseFloat(filtered[0].qty) || 0) > 0) {
+                lapProduk.selectedIndex = 1; 
+                if (typeof window.hitungTotal === 'function') {
+                    window.hitungTotal();
+                }
+            } else {
+                document.getElementById('lap-harga').value = '';
+                document.getElementById('lap-total').value = 'Rp 0';
+            }
+        };
+
+        window.filterPOProduk = function() {
+            const keyword = document.getElementById('search-po-produk').value.toLowerCase();
+            let pSelect = '<option value="" disabled selected>Pilih Produk (Tersedia)...</option>';
+            
+            const filtered = rawProdukListSPM.filter(p => {
+                const searchString = `${p.kategori || ''} ${p.nama || ''} ${p.satuan || ''}`.toLowerCase();
+                const keywords = keyword.split(' ').filter(k => k.trim() !== '');
+                return keywords.every(kw => searchString.includes(kw));
+            });
+            
+            filtered.forEach(p => {
+                pSelect += `<option value="${p.id}" data-kat="${p.kategori}" data-nama="${p.nama}" data-satuan="${p.satuan}" data-harga="${p.harga}">${p.kategori} - ${p.nama} (${p.satuan}) - [Stok: ${p.qty}]</option>`;
+            });
+            
+            const poProduk = document.getElementById('po-produk');
+            if(poProduk) {
+                poProduk.innerHTML = pSelect;
+                if (keyword !== '' && filtered.length === 1) {
+                    poProduk.selectedIndex = 1; 
+                }
+            }
+        };
+
+        window.filterHistoriPenjualan = function() {
+            const fTgl = document.getElementById('filter-search-tgl').value;
+            const fBulan = document.getElementById('filter-search-bulan').value;
+            const fTahun = document.getElementById('filter-search-tahun').value.toLowerCase();
+            const fKategori = document.getElementById('filter-search-kategori') ? document.getElementById('filter-search-kategori').value.toLowerCase() : '';
+
+            const filtered = rawHistoriPenjualanList.filter(item => {
+                let matchTgl = !fTgl || item.tanggal === fTgl;
+                let matchBulan = !fBulan || item.bulan === fBulan;
+                let matchTahun = !fTahun || item.tahun.toLowerCase().includes(fTahun);
+                let matchKategori = !fKategori || (item.kategori || '').toLowerCase() === fKategori;
+                
+                return matchTgl && matchBulan && matchTahun && matchKategori;
+            });
+            renderTabelHistori(filtered);
+        };
+
+        window.resetFilterHistori = function() {
+            document.getElementById('filter-search-tgl').value = '';
+            document.getElementById('filter-search-bulan').value = '';
+            document.getElementById('filter-search-tahun').value = '';
+            if (document.getElementById('filter-search-kategori')) {
+                document.getElementById('filter-search-kategori').value = '';
+            }
+            renderTabelHistori(rawHistoriPenjualanList);
+        };
+
+        function renderTabelHistori(list) {
+            let historiHtml = '';
+            let totalGlobalRp = 0;
+
+            list.forEach(item => {
+                totalGlobalRp += parseFloat(item.total) || 0; 
+
+                historiHtml += `<tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                    <td class="p-4 text-sm font-medium text-gray-700 dark:text-gray-300">${item.tanggal || '-'}</td>
+                    <td class="p-4 text-sm font-bold text-green-600"><i class="fas fa-store-alt mr-1 opacity-50"></i> ${item.toko}</td>
+                    <td class="p-4 text-sm"><span class="px-2.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded text-xs font-bold border border-gray-200 dark:border-gray-600">${item.kategori}</span></td>
+                    <td class="p-4 text-sm font-semibold">${item.namaProduk}</td>
+                    <td class="p-4 text-sm text-gray-600 dark:text-gray-400 font-medium">${item.satuan || '-'}</td>
+                    <td class="p-4 text-sm">${item.qty}</td>
+                    <td class="p-4 text-sm font-black text-green-600">Rp ${item.total.toLocaleString('id-ID')}</td>
+                    <td class="p-4 text-center">
+                        <button onclick="hapusLaporan('${item.id}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-500 hover:text-white text-red-600 rounded-lg text-xs font-bold transition border border-red-100 shadow-sm"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+
+            if(list.length === 0) {
+                historiHtml = '<tr><td colspan="8" class="p-6 text-center text-gray-500">Belum ada transaksi direkam.</td></tr>';
+            }
+
+            document.getElementById('spm-histori-body').innerHTML = historiHtml;
+
+            let tfootHtml = '';
+            if(list.length > 0) {
+                tfootHtml = `
+                <tr class="bg-green-50 dark:bg-green-900/95 border-t border-green-200 dark:border-green-700">
+                    <td colspan="6" class="p-4 text-sm font-black text-right text-green-700 dark:text-green-400 uppercase tracking-wider backdrop-blur-md">Total Penjualan:</td>
+                    <td colspan="2" class="p-4 text-sm font-black text-green-600 dark:text-green-400 text-left backdrop-blur-md">Rp ${totalGlobalRp.toLocaleString('id-ID')}</td>
+                </tr>`;
+            }
+            
+            const tfootEl = document.getElementById('spm-histori-tfoot');
+            if(tfootEl) tfootEl.innerHTML = tfootHtml;
+        }
+
+        window.filterRekapProduk = function() {
+            const keyword = document.getElementById('search-rekap-produk').value.toLowerCase();
+            const kategoriValue = document.getElementById('filter-kategori-produk').value.toLowerCase();
+            
+            const filtered = rawProdukListSPM.filter(p => {
+                const matchKeyword = (p.nama || '').toLowerCase().includes(keyword) || (p.kategori || '').toLowerCase().includes(keyword);
+                const matchKategori = kategoriValue === "" || (p.kategori || '').toLowerCase() === kategoriValue;
+                return matchKeyword && matchKategori;
+            });
+            
+            renderTabelRekapSPM(filtered);
+        };
+
+        function renderTabelRekapSPM(list) {
+            list.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+            let pTable = '';
+            list.forEach(p => {
+                pTable += `<tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                    <td class="p-4 text-sm"><span class="px-2.5 py-1 bg-gray-100 dark:bg-gray-800 rounded text-xs font-bold border border-gray-200 dark:border-gray-700">${p.kategori}</span></td>
+                    <td class="p-4 text-sm font-medium">${p.nama}</td>
+                    <td class="p-4 text-sm font-semibold">${p.qty}</td>
+                    <td class="p-4 text-sm text-gray-600 dark:text-gray-400 font-medium">${p.satuan || '-'}</td>
+                    <td class="p-4 text-sm font-medium text-green-600">${p.harga==0?'Menyesuaikan (CCM)':formatRp(p.harga)}</td>
+                    <td class="p-4 text-center space-x-1">
+                        <button onclick="editProduk('${p.id}', '${p.nama}', ${p.qty}, ${p.harga}, '${p.kategori}', '${p.satuan}')" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 rounded-lg text-xs font-bold transition border border-blue-100 shadow-sm"><i class="fas fa-edit"></i> Edit</button>
+                        <button onclick="hapusProduk('${p.id}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-500 hover:text-white text-red-600 rounded-lg text-xs font-bold transition border border-red-100 shadow-sm"><i class="fas fa-trash"></i> Hapus</button>
+                    </td>
+                </tr>`;
+            });
+            if(list.length === 0) pTable = '<tr><td colspan="6" class="p-6 text-center text-gray-500">Tidak ada produk yang sesuai dengan pencarian.</td></tr>';
+            document.getElementById('spm-produk-body').innerHTML = pTable;
+        }
+
+        window.hapusLaporan = async function(id) {
+            const res = await Swal.fire({ title: 'Hapus Histori?', text: "Data penjualan ini akan dihapus dari sistem, dan stok produk akan dikembalikan secara otomatis.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Ya, Hapus & Restock' });
+            if(res.isConfirmed) {
+                try {
+                    const lapRef = doc(db, "laporan", id);
+                    const lapSnap = await getDoc(lapRef);
+                    if (lapSnap.exists()) {
+                        const lapData = lapSnap.data();
+                        if (lapData.produk_id && lapData.qty) {
+                            const produkRef = doc(db, "produk", lapData.produk_id);
+                            const produkSnap = await getDoc(produkRef);
+                            if (produkSnap.exists()) {
+                                const currentQty = parseFloat(produkSnap.data().qty) || 0;
+                                await updateDoc(produkRef, { qty: currentQty + parseFloat(lapData.qty) });
+                            }
+                        }
+                    }
+                    await deleteDoc(lapRef);
+                    Toast.fire({ icon: 'success', title: 'Histori dihapus & Stok barang dikembalikan.' });
+                } catch(e) { Swal.fire('Error', e.message, 'error'); }
+            }
+        };
+
+        window.hapusProduk = async function(id) {
+            const res = await Swal.fire({ title: 'Hapus Produk?', text: "Produk ini akan dihapus dari data toko.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Ya, Hapus' });
+            if(res.isConfirmed) {
+                try {
+                    await deleteDoc(doc(db, "produk", id));
+                    Toast.fire({ icon: 'success', title: 'Produk berhasil dihapus.' });
+                } catch(e) { Swal.fire('Error', e.message, 'error'); }
+            }
+        };
+
+        window.editProduk = async function(id, nama, qty, harga, kategori, satuan) {
+            const { value: formValues } = await Swal.fire({
+                title: 'Edit Data Produk',
+                html: `
+                    <div class="text-left space-y-3">
+                        <div><label class="text-xs font-bold">Nama Produk</label><input id="swal-nama" class="swal2-input !w-full !m-0 !text-sm !p-2 border" value="${nama}"></div>
+                        <div><label class="text-xs font-bold">Stok Qty</label><input id="swal-qty" type="number" class="swal2-input !w-full !m-0 !text-sm !p-2 border" value="${qty}"></div>
+                        <div><label class="text-xs font-bold">Harga (Rp)</label><input id="swal-harga" type="number" class="swal2-input !w-full !m-0 !text-sm !p-2 border" value="${harga}"></div>
+                    </div>
+                `,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'Simpan Perubahan',
+                preConfirm: () => {
+                    return {
+                        nama: document.getElementById('swal-nama').value,
+                        qty: parseFloat(document.getElementById('swal-qty').value) || 0,
+                        harga: parseFloat(document.getElementById('swal-harga').value) || 0
+                    }
+                }
+            });
+
+            if (formValues) {
+                try {
+                    await updateDoc(doc(db, "produk", id), { nama: formValues.nama, qty: formValues.qty, harga: formValues.harga });
+                    Toast.fire({ icon: 'success', title: 'Produk diperbarui!' });
+                } catch(e) { Swal.fire('Error', e.message, 'error'); }
+            }
+        };
+
+        window.terimaBarangPO = async function(docId, produkId, qty) {
+            const res = await Swal.fire({
+                title: 'Barang Sudah Datang?', text: `Stok produk ini akan otomatis bertambah sebanyak ${qty}.`, icon: 'question',
+                showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'Ya, Tambah Stok'
+            });
+            
+            if(res.isConfirmed) {
+                try {
+                    const prodRef = doc(db, "produk", produkId);
+                    const prodSnap = await getDoc(prodRef);
+                    if (prodSnap.exists()) {
+                        const currentQty = parseFloat(prodSnap.data().qty) || 0;
+                        await updateDoc(prodRef, { qty: currentQty + qty });
+                        await updateDoc(doc(db, "po_history", docId), { status: 'SELESAI' });
+                        Toast.fire({ icon: 'success', title: 'Stok berhasil ditambahkan!' });
+                    } else {
+                        Swal.fire('Gagal', 'Data master produk sudah tidak ada, tidak dapat menambah stok otomatis.', 'error');
+                        await updateDoc(doc(db, "po_history", docId), { status: 'SELESAI' });
+                    }
+                } catch(e) { Swal.fire('Error', e.message, 'error'); }
+            }
+        };
+
+        let mySpmChart = null;
+        function updateGrafikTahunanSPM(targetArray, capaianArray, tahun) {
+            const ctx = document.getElementById('spmChart');
+            if(!ctx) return;
+            const labels = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
+            
+            const capaianColors = capaianArray.map((cap, i) => {
+                const trg = targetArray[i] || 0;
+                const pct = trg > 0 ? (cap / trg) * 100 : (cap > 0 ? 100 : 0);
+                if (pct <= 50) return '#ef4444'; // Merah: 0% s.d 50%
+                if (pct <= 75) return '#eab308'; // Kuning: >50% s.d 75%
+                return '#10b981'; // Hijau: >75% s.d 100% atau lebih
+            });
+
+            if(mySpmChart) {
+                mySpmChart.data.datasets[0].data = targetArray;
+                mySpmChart.data.datasets[1].data = capaianArray;
+                mySpmChart.data.datasets[1].backgroundColor = capaianColors;
+                mySpmChart.update();
+            } else {
+                mySpmChart = new Chart(ctx.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            { label: `Target CCM (${tahun})`, data: targetArray, backgroundColor: '#6366f1', borderRadius: 6 },
+                            { label: `Pencapaian Omzet CCM (${tahun})`, data: capaianArray, backgroundColor: capaianColors, borderRadius: 6 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true } },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    generateLabels: function(chart) {
+                                        return [
+                                            { text: `Target CCM (${tahun})`, fillStyle: '#6366f1', strokeStyle: '#6366f1', lineWidth: 0, datasetIndex: 0 },
+                                            { text: 'Capaian 0% - 50%', fillStyle: '#ef4444', strokeStyle: '#ef4444', lineWidth: 0, datasetIndex: 1 },
+                                            { text: 'Capaian 50% - 75%', fillStyle: '#eab308', strokeStyle: '#eab308', lineWidth: 0, datasetIndex: 1 },
+                                            { text: 'Capaian 75% - 100%+', fillStyle: '#10b981', strokeStyle: '#10b981', lineWidth: 0, datasetIndex: 1 }
+                                        ];
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    afterLabel: function(context) {
+                                        if (context.datasetIndex === 1) {
+                                            const idx = context.dataIndex;
+                                            const trg = targetArray[idx] || 0;
+                                            const cap = capaianArray[idx] || 0;
+                                            const pct = trg > 0 ? ((cap / trg) * 100).toFixed(1) : (cap > 0 ? '100.0' : '0.0');
+                                            return `Persentase Capaian: ${pct}%`;
+                                        }
+                                        return '';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        document.getElementById('form-produk')?.addEventListener('submit', async(e)=>{
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); btn.disabled=true;
+            
+            const inputKategori = document.getElementById('prod-kat').value;
+            const inputNama = document.getElementById('prod-nama').value;
+            const inputSatuan = document.getElementById('prod-vol').value;
+            const inputQty = parseFloat(document.getElementById('prod-qty').value);
+            const inputHarga = parseFloat(document.getElementById('prod-harga').value || 0);
+
+            const isDuplicate = rawProdukListSPM.some(p => 
+                (p.nama || '').toLowerCase().trim() === inputNama.toLowerCase().trim() && 
+                p.satuan === inputSatuan
+            );
+
+            if (isDuplicate) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Produk Sudah Ada!',
+                    html: `Produk <b>${inputNama}</b> dengan kemasan <b>${inputSatuan}</b> sudah terdaftar di toko ini. Silakan edit stok produk yang sudah ada di menu <b>Daftar Harga</b>.`
+                });
+                btn.disabled = false;
+                return;
+            }
+
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...`;
+            try {
+                await addDoc(collection(db, "produk"), {
+                    spm_id: currentUser.uid, toko: window.globalUserData?.toko || '',
+                    kategori: inputKategori, nama: inputNama,
+                    satuan: inputSatuan, qty: inputQty,
+                    harga: inputHarga, created_at: new Date()
+                });
+                Toast.fire({ icon: 'success', title: 'Data Produk ditambahkan!' });
+                e.target.reset();
+                document.getElementById('prod-harga').readOnly = false;
+            } catch(e){ 
+                Swal.fire('Error',e.message,'error'); 
+            } finally { 
+                btn.disabled = false; 
+                btn.innerHTML = 'Simpan Produk'; 
+            }
+        });
+
+        document.getElementById('form-laporan')?.addEventListener('submit', async(e)=>{
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); 
+            btn.disabled = true;
+
+            const tgl = document.getElementById('lap-tgl').value;
+            if(!tgl) { btn.disabled = false; return; }
+            
+            const [thn, bln, hari] = tgl.split('-');
+            const bulanStr = bulanArray[parseInt(bln) - 1];
+
+            const select = document.getElementById('lap-produk');
+            const produkId = select.value;
+            if (!produkId) {
+                Swal.fire('Perhatian', 'Silakan pilih produk terlebih dahulu.', 'warning');
+                btn.disabled = false;
+                return;
+            }
+
+            const opt = select.options[select.selectedIndex];
+            const nmProduk = opt.getAttribute('data-nama') || opt.text;
+            const satuanProd = opt.getAttribute('data-satuan') || '1';
+            const qtyTerjual = parseFloat(document.getElementById('lap-qty').value) || 0;
+            const namaTokoSnapshot = window.globalUserData?.toko || 'Tidak Diketahui';
+
+            if (qtyTerjual <= 0) {
+                Swal.fire('Qty Tidak Valid', 'Jumlah terjual minimal harus 1.', 'warning');
+                btn.disabled = false;
+                return;
+            }
+
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Mengecek Stok...`;
+
+            try {
+                // 1. Cek stok aktual langsung di Firestore terlebih dahulu
+                const produkRef = doc(db, "produk", produkId);
+                const produkSnap = await getDoc(produkRef);
+
+                if (!produkSnap.exists()) {
+                    Swal.fire('Error', 'Data produk tidak ditemukan di database.', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fas fa-paper-plane mr-2"></i>Kirim Laporan`;
+                    return;
+                }
+
+                const stokSaatIni = parseFloat(produkSnap.data().qty) || 0;
+
+                // Cegah jika stok 0 atau stok kurang dari qty terjual
+                if (stokSaatIni <= 0) {
+                    Swal.fire('Stok Habis (0)', `Produk <b>${nmProduk}</b> sudah habis. Silakan buat Request PO atau update stok terlebih dahulu.`, 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fas fa-paper-plane mr-2"></i>Kirim Laporan`;
+                    return;
+                }
+
+                if (qtyTerjual > stokSaatIni) {
+                    Swal.fire('Stok Tidak Mencukupi', `Sisa stok <b>${nmProduk}</b> saat ini hanya <b>${stokSaatIni}</b> (Anda menginput ${qtyTerjual}).`, 'warning');
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fas fa-paper-plane mr-2"></i>Kirim Laporan`;
+                    return;
+                }
+
+                // 2. Jika stok aman, simpan laporan dan kurangi stok
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...`;
+
+                await addDoc(collection(db, "laporan"), {
+                    spm_id: currentUser.uid, 
+                    toko: namaTokoSnapshot, 
+                    tanggal_lengkap: tgl,
+                    bulan: bulanStr, 
+                    tahun: thn, 
+                    produk_id: produkId, 
+                    nama_produk: nmProduk, 
+                    satuan: satuanProd,
+                    kemasan: satuanProd, 
+                    qty: qtyTerjual, 
+                    harga: parseFloat(document.getElementById('lap-harga').value || 0),
+                    total: parseFloat(document.getElementById('lap-total').value.replace(/[^0-9]/g, '')), 
+                    created_at: new Date()
+                });
+
+                const stokBaru = stokSaatIni - qtyTerjual;
+                await updateDoc(produkRef, { qty: stokBaru });
+
+                Toast.fire({ icon: 'success', title: 'Laporan & Pengurangan Stok Berhasil!' });
+                document.getElementById('lap-qty').value = '1';
+                document.getElementById('lap-harga').value = '';
+                document.getElementById('lap-total').value = 'Rp 0';
+                
+                const searchLapEl = document.getElementById('search-lap-produk');
+                if(searchLapEl) {
+                    searchLapEl.value = '';
+                    window.filterLaporanProduk(); 
+                }
+            } catch(e){ 
+                Swal.fire('Error', e.message, 'error'); 
+            } finally { 
+                btn.disabled = false; 
+                btn.innerHTML = `<i class="fas fa-paper-plane mr-2"></i>Kirim Laporan`; 
+            }
+        });
+
+        let poItemList = [];
+
+        window.tambahItemPO = function() {
+            const selectProd = document.getElementById('po-produk');
+            if(selectProd.selectedIndex <= 0) {
+                Swal.fire('Perhatian', 'Silakan pilih produk terlebih dahulu.', 'warning'); return;
+            }
+            const produkId = selectProd.value;
+            const opt = selectProd.options[selectProd.selectedIndex];
+            const kategori = opt.getAttribute('data-kat') || '-';
+            const produkNama = opt.getAttribute('data-nama') || opt.text;
+            const kemasan = opt.getAttribute('data-satuan') || '-';
+            const qty = parseInt(document.getElementById('po-qty').value) || 1;
+
+            const existIdx = poItemList.findIndex(item => item.produkId === produkId);
+            if(existIdx >= 0) { poItemList[existIdx].qty += qty; } 
+            else { poItemList.push({ produkId, kategori, nama: produkNama, kemasan, qty }); }
+
+            renderPOList();
+            document.getElementById('po-qty').value = 1;
+            selectProd.selectedIndex = 0;
+        };
+
+        window.hapusItemPO = function(idx) { poItemList.splice(idx, 1); renderPOList(); };
+
+        window.renderPOList = function() {
+            const tbody = document.getElementById('po-list-body');
+            if(poItemList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-400 text-xs italic">Belum ada barang ditambahkan.</td></tr>'; return;
+            }
+            let html = '';
+            poItemList.forEach((item, idx) => {
+                html += `<tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                    <td class="p-3">
+                        <div class="font-bold text-gray-800 dark:text-gray-200">${item.nama}</div>
+                        <div class="text-[10px] font-semibold text-blue-500 uppercase tracking-wider">${item.kategori} &bull; ${item.kemasan}</div>
+                    </td>
+                    <td class="p-3 text-center font-black text-blue-600">${item.qty}</td>
+                    <td class="p-3 text-center">
+                        <button type="button" onclick="hapusItemPO(${idx})" class="text-red-500 hover:text-red-700 bg-red-50 dark:bg-red-900/30 hover:bg-red-100 p-1.5 rounded-lg transition"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        };
+
+        document.getElementById('form-po')?.addEventListener('submit', async(e) => {
+            e.preventDefault();
+            if(poItemList.length === 0) { Swal.fire('Daftar PO Kosong', 'Silakan tambahkan minimal 1 barang ke dalam daftar order.', 'warning'); return; }
+            
+            const noWaRaw = document.getElementById('po-wa').value;
+            const noWa = noWaRaw.replace(/[^0-9]/g, ''); 
+            const user = window.globalUserData;
+            const toko = user?.toko || 'Toko Tidak Diketahui';
+            const spm = user?.nama || 'SPM';
+            let alamatArr = [user?.kelurahan, user?.kecamatan ? `Kec. ${user.kecamatan}` : null, user?.kota, user?.provinsi].filter(Boolean);
+            const alamatLengkap = alamatArr.join(', ') || '-';
+            const tgl = new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'});
+
+            document.getElementById('pdf-header-toko').innerText = toko;
+            document.getElementById('pdf-header-alamat').innerText = alamatLengkap;
+            document.getElementById('pdf-right-toko').innerText = toko;
+            document.getElementById('pdf-tgl-po').innerText = tgl;
+            document.getElementById('pdf-ttd-nama').innerText = spm;
+
+            let pdfRowsHtml = '';
+            poItemList.forEach((item, idx) => {
+                pdfRowsHtml += `
+                    <tr>
+                        <td class="border-2 border-black p-3 text-center text-lg font-medium text-black">${idx + 1}</td>
+                        <td class="border-2 border-black p-3 text-lg font-medium text-black">${item.kategori}</td>
+                        <td class="border-2 border-black p-3 text-lg font-medium text-black">${item.nama}</td>
+                        <td class="border-2 border-black p-3 text-center text-lg font-medium text-black">${item.kemasan}</td>
+                        <td class="border-2 border-black p-3 text-center text-lg font-bold text-black">${item.qty}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('pdf-table-body').innerHTML = pdfRowsHtml;
+
+            Swal.fire({ title: 'Membuat Dokumen PO...', text: 'Tunggu sebentar, sedang generate PDF.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            const element = document.getElementById('po-pdf-template');
+            const optPdf = { margin: 0.5, filename: `PO_${toko.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
+
+            html2pdf().set(optPdf).from(element).save().then(async () => {
+                const tglPoIsos = new Date().toISOString();
+                for (let item of poItemList) {
+                    try {
+                        await addDoc(collection(db, "po_history"), {
+                            spm_id: currentUser.uid, toko: toko, produk_id: item.produkId, nama_produk: item.nama,
+                            kategori: item.kategori, kemasan: item.kemasan, qty_order: item.qty, tanggal: tglPoIsos, status: 'PENDING'
+                        });
+                    } catch(err) { console.error("Gagal simpan histori PO:", err); }
+                }
+
+                Swal.close();
+                let orderListText = '';
+                poItemList.forEach((item, idx) => { orderListText += `${idx+1}. ${item.nama} (${item.kemasan}) - *${item.qty} Qty*\n`; });
+                let waText = `Halo Tim Sales,\n\nSaya dari toko *${toko}* ingin melakukan Purchase Order (PO) untuk restock barang.\n\n*Daftar Order:*\n${orderListText}\nMohon bantuannya untuk diproses. *File PDF bukti PO akan saya kirimkan setelah pesan ini.*\n\nTerima kasih.`;
+                
+                let waUrl = `https://wa.me/${noWa}?text=${encodeURIComponent(waText)}`;
+                window.open(waUrl, '_blank');
+                poItemList = []; renderPOList();
+            });
+        });
+
+        // ================= REGISTER MANDIRI SPM / SPG / SPB =================
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Mendaftarkan Akun...`;
+            try {
+                const provEl = document.getElementById('reg-provinsi');
+                const kotaEl = document.getElementById('reg-kota');
+                const kecEl = document.getElementById('reg-kec');
+                const kelEl = document.getElementById('reg-kel');
+
+                const provName = provEl.options[provEl.selectedIndex]?.text || '';
+                const kotaName = kotaEl.options[kotaEl.selectedIndex]?.text || '';
+                const kecName = kecEl.options[kecEl.selectedIndex]?.text || '';
+                const kelName = kelEl.options[kelEl.selectedIndex]?.text || '';
+                const jabVal = document.getElementById('reg-jabatan').value;
+
+                const userCred = await createUserWithEmailAndPassword(auth, document.getElementById('reg-email').value, document.getElementById('reg-password').value);
+                await setDoc(doc(db, "users", userCred.user.uid), {
+                    nama: document.getElementById('reg-nama').value,
+                    jabatan: jabVal,
+                    role: 'SPM',
+                    toko: document.getElementById('reg-toko').value,
+                    provinsi: provName,
+                    kota: kotaName,
+                    kecamatan: kecName,
+                    kelurahan: kelName,
+                    email: document.getElementById('reg-email').value,
+                    created_at: new Date()
+                });
+                Toast.fire({ icon: 'success', title: 'Akun Mandiri Berhasil Dibuat!' });
+            } catch (err) { 
+                Swal.fire('Gagal', err.message, 'error'); 
+                btn.disabled = false; 
+                btn.innerHTML = 'Buat Akun'; 
+            }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...`;
+            try {
+                await signInWithEmailAndPassword(auth, document.getElementById('login-email').value, document.getElementById('login-password').value);
+            } catch (err) { 
+                btn.disabled = false; btn.innerHTML = 'Sign In / Masuk';
+                Swal.fire('Gagal Masuk', 'Pastikan Email atau Password benar!', 'error'); 
+            }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            Swal.fire({ title: 'Konfirmasi Keluar', text: "Sesi Anda akan diakhiri.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Ya, Keluar' }).then((res) => {
+                if (res.isConfirmed) { 
+                    loader.classList.remove('hidden', 'opacity-0'); 
+                    document.getElementById('login-form').reset();
+                    const loginBtn = document.querySelector('#login-form button[type="submit"]');
+                    if(loginBtn) { loginBtn.disabled = false; loginBtn.innerHTML = 'Sign In / Masuk'; }
+
+                    document.getElementById('register-form').reset();
+                    const regBtn = document.querySelector('#register-form button[type="submit"]');
+                    if(regBtn) { regBtn.disabled = false; regBtn.innerHTML = 'Buat Akun'; }
+
+                    signOut(auth); 
+                }
+            });
+        });
+
+        // ================= FITUR EXPORT PRODUK & HARGA =================
+        function getExportProdukHtml() {
+            const toko = window.globalUserData?.toko || 'Toko Tidak Diketahui';
+            const keyword = document.getElementById('search-rekap-produk').value.toLowerCase();
+            const kategoriValue = document.getElementById('filter-kategori-produk').value.toLowerCase();
+            
+            const filtered = rawProdukListSPM.filter(p => {
+                const matchKeyword = (p.nama || '').toLowerCase().includes(keyword) || (p.kategori || '').toLowerCase().includes(keyword);
+                const matchKategori = kategoriValue === "" || (p.kategori || '').toLowerCase() === kategoriValue;
+                return matchKeyword && matchKategori;
+            });
+
+            filtered.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+
+            let html = `
+            <div id="print-area" style="font-family: Arial, sans-serif; color: #000; padding: 10px; width: 100%;">
+                <h2 style="text-align: center; margin-bottom: 5px; color: #000;">DAFTAR PRODUK & STOK</h2>
+                <h3 style="text-align: center; margin-top: 0; margin-bottom: 20px; color: #000; text-transform: uppercase;">${toko}</h3>
+                <table style="width: 100%; border-collapse: collapse; border: 1px solid #000;">
+                    <thead>
+                        <tr style="background-color: #e5e7eb;">
+                            <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">Kategori</th>
+                            <th style="border: 1px solid #000; padding: 8px; text-align: left; font-weight: bold;">Nama Produk</th>
+                            <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">Stock Qty</th>
+                            <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">Kemasan</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+            
+            filtered.forEach(p => {
+                html += `
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 8px; text-align: center;">${p.kategori}</td>
+                            <td style="border: 1px solid #000; padding: 8px; text-align: left;">${p.nama}</td>
+                            <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">${p.qty}</td>
+                            <td style="border: 1px solid #000; padding: 8px; text-align: center;">${p.satuan || '-'}</td>
+                        </tr>`;
+            });
+
+            if(filtered.length === 0) {
+                html += `<tr><td colspan="4" style="border: 1px solid #000; padding: 8px; text-align: center;">Tidak ada data produk</td></tr>`;
+            }
+
+            html += `</tbody></table></div>`;
+            return html;
+        }
+
+        window.exportProdukToExcel = function() {
+            let html = getExportProdukHtml();
+            let dataType = 'application/vnd.ms-excel';
+            let filename = 'Stok_Produk_' + (window.globalUserData?.toko || 'Toko').replace(/\s+/g, '_') + '.xls';
+            
+            let downloadLink = document.createElement("a");
+            document.body.appendChild(downloadLink);
+            
+            if (navigator.msSaveOrOpenBlob) {
+                let blob = new Blob(['\ufeff', html], { type: dataType });
+                navigator.msSaveOrOpenBlob(blob, filename);
+            } else {
+                downloadLink.href = 'data:' + dataType + ', ' + encodeURIComponent('\ufeff' + html);
+                downloadLink.download = filename;
+                downloadLink.click();
+            }
+            document.body.removeChild(downloadLink);
+        };
+
+        window.exportProdukToPDF = function() {
+            let html = getExportProdukHtml();
+            
+            let tempDiv = document.createElement('div');
+            tempDiv.innerHTML = html;
+            tempDiv.style.position = 'absolute';
+            tempDiv.style.left = '-9999px';
+            tempDiv.style.top = '0';
+            tempDiv.style.width = '800px'; 
+            document.body.appendChild(tempDiv);
+
+            const toko = window.globalUserData?.toko || 'Toko';
+            const filename = `Stok_Produk_${toko.replace(/\s+/g, '_')}.pdf`;
+            
+            Swal.fire({ title: 'Menyiapkan PDF...', text: 'Tunggu sebentar.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            const optPdf = { 
+                margin: 0.5, 
+                filename: filename, 
+                image: { type: 'jpeg', quality: 0.98 }, 
+                html2canvas: { scale: 2 }, 
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } 
+            };
+
+            html2pdf().set(optPdf).from(tempDiv.firstElementChild).save().then(() => {
+                Swal.close();
+                document.body.removeChild(tempDiv);
+            });
+        };
+    </script>
+
+    <!-- SCRIPT ANIMASI LAMPU TARIK (GSAP) & UI SIDEBAR / API WILAYAH -->
+    <script>
+        let isLampOn = false;
+
+        window.toggleLampState = function() {
+            isLampOn = !isLampOn;
+            const lampContainer = document.getElementById('lamp-container');
+            const authWrapper = document.getElementById('auth-wrapper');
+            const authCard = document.getElementById('auth-card');
+            const cordLine = document.getElementById('cord-line');
+            const cordBead = document.getElementById('cord-bead');
+            const hintText = document.getElementById('lamp-hint-text');
+
+            // Animasi tali memanjang saat ditarik lalu memantul kembali
+            if (window.gsap) {
+                gsap.fromTo(cordLine, 
+                    { attr: { y2: 222 } }, 
+                    { attr: { y2: 188 }, duration: 0.65, ease: "elastic.out(1, 0.35)" }
+                );
+                gsap.fromTo(cordBead, 
+                    { attr: { cy: 226 } }, 
+                    { attr: { cy: 192 }, duration: 0.65, ease: "elastic.out(1, 0.35)" }
+                );
+            }
+
+            if (isLampOn) {
+                lampContainer.classList.add('is-on');
+                authCard.classList.add('active');
+                if (hintText) {
+                    hintText.innerHTML = '<i class="fas fa-lightbulb mr-1.5 text-amber-400"></i> Tarik tali untuk mematikan lampu';
+                    hintText.classList.remove('animate-pulse');
+                }
+                if (window.gsap) {
+                    gsap.to(authWrapper, { backgroundColor: "#1c1f24", duration: 0.6 });
+                    gsap.to(authCard, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.2)" });
+                } else {
+                    authWrapper.style.backgroundColor = "#1c1f24";
+                    authCard.style.opacity = "1";
+                    authCard.style.transform = "translateY(0) scale(1)";
+                }
+            } else {
+                lampContainer.classList.remove('is-on');
+                if (hintText) {
+                    hintText.innerHTML = '<i class="fas fa-hand-pointer mr-1.5 text-amber-400"></i> Tarik tali lampu';
+                    hintText.classList.add('animate-pulse');
+                }
+                if (window.gsap) {
+                    gsap.to(authWrapper, { backgroundColor: "#121417", duration: 0.6 });
+                    gsap.to(authCard, { 
+                        opacity: 0, y: 20, scale: 0.95, duration: 0.35, 
+                        onComplete: () => authCard.classList.remove('active') 
+                    });
+                } else {
+                    authWrapper.style.backgroundColor = "#121417";
+                    authCard.style.opacity = "0";
+                    authCard.classList.remove('active');
+                }
+            }
+        };
+
+        window.resetLampState = function() {
+            isLampOn = false;
+            const lampContainer = document.getElementById('lamp-container');
+            const authWrapper = document.getElementById('auth-wrapper');
+            const authCard = document.getElementById('auth-card');
+            const hintText = document.getElementById('lamp-hint-text');
+
+            if (lampContainer) lampContainer.classList.remove('is-on');
+            if (authCard) {
+                authCard.classList.remove('active');
+                authCard.style.opacity = "0";
+                authCard.style.transform = "translateY(20px) scale(0.95)";
+            }
+            if (authWrapper) authWrapper.style.backgroundColor = "#121417";
+            if (hintText) {
+                hintText.innerHTML = '<i class="fas fa-hand-pointer mr-1.5 text-amber-400"></i> Tarik tali lampu';
+                hintText.classList.add('animate-pulse');
+            }
+        };
+
+        window.bukaMenu = function(idMenu, btnElement = null) {
+            document.querySelectorAll('.menu-section').forEach(el => el.classList.add('hidden', 'fade-in'));
+            const targetSection = document.getElementById(idMenu);
+            if (targetSection) targetSection.classList.remove('hidden');
+            
+            if(window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebar-backdrop').classList.add('hidden');
+            }
+            
+            if(btnElement) {
+                document.querySelectorAll('#sidebar button').forEach(btn => {
+                    btn.classList.remove('bg-green-50', 'dark:bg-gray-800', 'text-green-600');
+                });
+                btnElement.classList.add('bg-green-50', 'dark:bg-gray-800', 'text-green-600');
+            }
+        };
+
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        const menuBtn = document.getElementById('menu-btn');
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        menuBtn.addEventListener('click', toggleSidebar);
+        backdrop.addEventListener('click', toggleSidebar);
+
+        window.toggleAuthView = function(v) {
+            document.getElementById('login-section').classList.toggle('hidden', v !== 'login');
+            document.getElementById('register-section').classList.toggle('hidden', v !== 'register');
+        };
+        
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            icon.classList.contains('fa-moon') ? icon.classList.replace('fa-moon', 'fa-sun') : icon.classList.replace('fa-sun', 'fa-moon');
+        });
+
+        // API Wilayah Indonesia untuk Form Register Mandiri
+        const apiWilayah = 'https://www.emsifa.com/api-wilayah-indonesia/api';
+
+        async function initWilayah() {
+            try {
+                const res = await fetch(`${apiWilayah}/provinces.json`);
+                const data = await res.json();
+                let options = '<option value="" disabled selected>Pilih Provinsi...</option>';
+                data.forEach(prov => {
+                    options += `<option value="${prov.id}">${prov.name}</option>`;
+                });
+                const provEl = document.getElementById('reg-provinsi');
+                if(provEl) provEl.innerHTML = options;
+            } catch(e) { console.error("Gagal memuat API Wilayah:", e); }
+        }
+
+        document.getElementById('reg-provinsi')?.addEventListener('change', async function() {
+            const kotaEl = document.getElementById('reg-kota');
+            const kecEl = document.getElementById('reg-kec');
+            const kelEl = document.getElementById('reg-kel');
+            
+            kotaEl.innerHTML = '<option value="" disabled selected>Memuat...</option>'; kotaEl.disabled = true;
+            kecEl.innerHTML = '<option value="" disabled selected>Pilih Kota/Kab...</option>'; kecEl.disabled = true;
+            kelEl.innerHTML = '<option value="" disabled selected>Pilih Kecamatan...</option>'; kelEl.disabled = true;
+
+            try {
+                const res = await fetch(`${apiWilayah}/regencies/${this.value}.json`);
+                const data = await res.json();
+                let options = '<option value="" disabled selected>Pilih Kota / Kabupaten...</option>';
+                data.forEach(kota => { options += `<option value="${kota.id}">${kota.name}</option>`; });
+                kotaEl.innerHTML = options; kotaEl.disabled = false;
+            } catch(e) { console.error(e); }
+        });
+
+        document.getElementById('reg-kota')?.addEventListener('change', async function() {
+            const kecEl = document.getElementById('reg-kec');
+            const kelEl = document.getElementById('reg-kel');
+            
+            kecEl.innerHTML = '<option value="" disabled selected>Memuat...</option>'; kecEl.disabled = true;
+            kelEl.innerHTML = '<option value="" disabled selected>Pilih Kecamatan...</option>'; kelEl.disabled = true;
+
+            try {
+                const res = await fetch(`${apiWilayah}/districts/${this.value}.json`);
+                const data = await res.json();
+                let options = '<option value="" disabled selected>Pilih Kecamatan...</option>';
+                data.forEach(kec => { options += `<option value="${kec.id}">${kec.name}</option>`; });
+                kecEl.innerHTML = options; kecEl.disabled = false;
+            } catch(e) { console.error(e); }
+        });
+
+        document.getElementById('reg-kec')?.addEventListener('change', async function() {
+            const kelEl = document.getElementById('reg-kel');
+            kelEl.innerHTML = '<option value="" disabled selected>Memuat...</option>'; kelEl.disabled = true;
+
+            try {
+                const res = await fetch(`${apiWilayah}/villages/${this.value}.json`);
+                const data = await res.json();
+                let options = '<option value="" disabled selected>Pilih Kelurahan...</option>';
+                data.forEach(kel => { options += `<option value="${kel.id}">${kel.name}</option>`; });
+                kelEl.innerHTML = options; kelEl.disabled = false;
+            } catch(e) { console.error(e); }
+        });
+
+        initWilayah();
+
+        const inputKat = document.getElementById('prod-kat');
+        const inputHarga = document.getElementById('prod-harga');
+        const noteHarga = document.getElementById('prod-note');
+        if(inputKat){
+            inputKat.addEventListener('change', function() {
+                if (this.value === 'CCM') {
+                    inputHarga.value = 0; inputHarga.readOnly = true; inputHarga.classList.add('bg-gray-200', 'dark:bg-gray-700');
+                    noteHarga.innerText = "*Harga CCM diset Rp 0 (diisi manual saat Input Laporan Penjualan)";
+                } else {
+                    inputHarga.value = ''; inputHarga.readOnly = false; inputHarga.classList.remove('bg-gray-200', 'dark:bg-gray-700');
+                    noteHarga.innerText = "*Wajib diisi sesuai harga patokan";
+                }
+            });
+        }
+
+        const lapProduk = document.getElementById('lap-produk');
+        const lapHarga = document.getElementById('lap-harga');
+        const lapQty = document.getElementById('lap-qty');
+        const lapTotal = document.getElementById('lap-total');
+        
+        if(lapProduk) {
+            lapProduk.addEventListener('change', hitungTotal);
+            lapQty.addEventListener('input', hitungTotal);
+            lapHarga.addEventListener('input', hitungTotal);
+        }
+
+        function hitungTotal() {
+            if(lapProduk.selectedIndex <= 0) return;
+            const opt = lapProduk.options[lapProduk.selectedIndex];
+            const kat = opt.getAttribute('data-kat');
+            const stokTersedia = parseFloat(opt.getAttribute('data-stok')) || 0;
+
+            lapQty.max = stokTersedia;
+
+            if (stokTersedia <= 0) {
+                Swal.fire('Stok Kosong', 'Produk ini memiliki stok 0 dan tidak dapat diinput.', 'warning');
+                lapProduk.selectedIndex = 0;
+                lapTotal.value = "Rp 0";
+                return;
+            }
+
+            if ((parseFloat(lapQty.value) || 0) > stokTersedia) {
+                Swal.fire('Stok Tidak Cukup', `Sisa stok hanya tersedia ${stokTersedia}.`, 'warning');
+                lapQty.value = stokTersedia;
+            }
+            
+            if(kat !== 'CCM') {
+                lapHarga.value = opt.getAttribute('data-harga');
+                lapHarga.readOnly = true; lapHarga.classList.add('bg-gray-200', 'dark:bg-gray-700');
+            } else {
+                lapHarga.readOnly = false; lapHarga.classList.remove('bg-gray-200', 'dark:bg-gray-700');
+            }
+            const total = (parseFloat(lapQty.value) || 0) * (parseFloat(lapHarga.value) || 0);
+            lapTotal.value = "Rp " + total.toLocaleString('id-ID');
+        } 
+    </script>
+    
+    <!-- Script WA Transparan saat di-scroll -->
+    <script>
+        const waBtn = document.getElementById('wa-btn');
+        let scrollTimeout;
+
+        function handleWaScroll() {
+            if (waBtn) {
+                waBtn.style.opacity = '0.3';
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => {
+                    waBtn.style.opacity = '1';
+                }, 400);
+            }
+        }
+
+        document.querySelector('main').addEventListener('scroll', handleWaScroll);
+        document.getElementById('auth-wrapper').addEventListener('scroll', handleWaScroll);
+    </script>
+</body>
+</html>

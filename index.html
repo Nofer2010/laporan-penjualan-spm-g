@@ -7,7 +7,7 @@
     
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#10b981">
+    <meta name="theme-color" content="#2563eb">
     <link rel="icon" type="image/png" href="logo.png">
     <link rel="apple-touch-icon" href="logo.png">
 
@@ -20,11 +20,33 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: { extend: { colors: { darkbg: '#111827', darkcard: '#1F2937' } } }
+    tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {
+                colors: {
+                    darkbg: '#111827',
+                    darkcard: '#1F2937',
+                    green: {
+                        50:  'rgb(var(--theme-50) / <alpha-value>)',
+                        100: 'rgb(var(--theme-100) / <alpha-value>)',
+                        200: 'rgb(var(--theme-200) / <alpha-value>)',
+                        400: 'rgb(var(--theme-400) / <alpha-value>)',
+                        500: 'rgb(var(--theme-500) / <alpha-value>)',
+                        600: 'rgb(var(--theme-600) / <alpha-value>)',
+                        700: 'rgb(var(--theme-700) / <alpha-value>)',
+                        900: 'rgb(var(--theme-900) / <alpha-value>)',
+                    },
+                    teal: {
+                        400: 'rgb(var(--theme-alt-400) / <alpha-value>)',
+                        600: 'rgb(var(--theme-alt-600) / <alpha-value>)',
+                    }
+                }
+            }
         }
-    </script>
+    }
+</script>
+
     <style>
         .fade-in { animation: fadeIn 0.4s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
@@ -119,14 +141,14 @@
             display: inline-block;
             padding-left: 100%;
             animation: marqueeScroll 18s linear infinite;
-            background: linear-gradient(90deg, #6b7280 0%, #10b981 35%, #14b8a6 50%, #10b981 65%, #6b7280 100%);
+            background: linear-gradient(90deg, #6b7280 0%, rgb(var(--theme-600)) 35%, rgb(var(--theme-alt-600)) 50%, rgb(var(--theme-600)) 65%, #6b7280 100%);
             background-size: 200% auto;
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
         }
         .dark .marquee-content {
-            background: linear-gradient(90deg, #9ca3af 0%, #34d399 35%, #2dd4bf 50%, #34d399 65%, #9ca3af 100%);
+            background: linear-gradient(90deg, #9ca3af 0%, rgb(var(--theme-400)) 35%, rgb(var(--theme-alt-400)) 50%, rgb(var(--theme-400)) 65%, #9ca3af 100%);
             background-size: 200% auto;
             -webkit-background-clip: text;
             background-clip: text;
@@ -148,6 +170,38 @@
         @media (min-width: 1024px) {
             .marquee-content { animation-duration: 28s; }
         }
+
+      /* Warna saat Tema Terang (Light Mode) */
+:root {
+    --theme-50:  239 246 255; /* #eff6ff - hover/latar lembut */
+    --theme-100: 219 234 254; /* #dbeafe - latar badge */
+    --theme-200: 191 219 254; /* #bfdbfe - border / teks loader */
+    --theme-400: 96 165 250;  /* #60a5fa - aksen terang */
+    --theme-500: 59 130 246;  /* #3b82f6 - ring fokus & garis tepi */
+    --theme-600: 37 99 235;   /* #2563eb - warna utama (teks, ikon, tombol) */
+    --theme-700: 29 78 216;   /* #1d4ed8 - hover tombol */
+    --theme-900: 30 58 138;   /* #1e3a8a - warna aksen gelap */
+    --theme-alt-400: 56 189 248; /* #38bdf8 - pasangan gradasi */
+    --theme-alt-600: 2 132 199;  /* #0284c7 - pasangan gradasi */
+}
+
+/* Warna saat Tema Gelap (Dark Mode) */
+.dark {
+    --theme-50:  30 41 59;    /* #1e293b - hover gelap (tidak silau putih) */
+    --theme-100: 30 58 138;   /* #1e3a8a */
+    --theme-200: 191 219 254; /* #bfdbfe */
+    --theme-400: 96 165 250;  /* #60a5fa - aksen teks/gradasi gelap */
+    --theme-500: 96 165 250;  /* #60a5fa - ring fokus gelap */
+    --theme-600: 59 130 246;  /* #3b82f6 - warna utama gelap */
+    --theme-700: 37 99 235;   /* #2563eb - hover tombol gelap */
+    --theme-900: 30 58 138;   /* #1e3a8a - latar badge/total gelap */
+    --theme-alt-400: 56 189 248; /* #38bdf8 */
+    --theme-alt-600: 56 189 248; /* #38bdf8 */
+}
+
+#wa-btn {
+    box-shadow: 0 10px 25px rgb(var(--theme-600) / 0.4);
+}
 
     </style>
 </head>
@@ -2544,10 +2598,14 @@
         };
         
         document.getElementById('theme-toggle').addEventListener('click', () => {
-            document.documentElement.classList.toggle('dark');
-            const icon = document.getElementById('theme-icon');
-            icon.classList.contains('fa-moon') ? icon.classList.replace('fa-moon', 'fa-sun') : icon.classList.replace('fa-sun', 'fa-moon');
-        });
+    const isDark = document.documentElement.classList.toggle('dark');
+    const icon = document.getElementById('theme-icon');
+    icon.classList.contains('fa-moon') ? icon.classList.replace('fa-moon', 'fa-sun') : icon.classList.replace('fa-sun', 'fa-moon');
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#111827' : '#2563eb');
+});
+
 
         // API Wilayah Indonesia untuk Form Register Mandiri
         const apiWilayah = 'https://www.emsifa.com/api-wilayah-indonesia/api';
